@@ -13,7 +13,13 @@
 <main>
  <h1>Ataque <em>e Eco</em></h1>
  <p class="lead">O primeiro instante é real. O que permanece, você transforma.</p>
- <div id="orbit"><canvas id="eclipse" aria-hidden="true"></canvas></div>
+ <div id="tune">
+  <label>Tom <select id="tonic"></select></label>
+  <label>Modo <select id="mode"></select></label>
+  <label><input type="checkbox" id="sevenths"> Tétrades</label>
+ </div>
+ <div id="orbit"><canvas id="eclipse" aria-hidden="true"></canvas><div id="chord" aria-live="polite"><strong id="chordName">—</strong><span id="chordDeg">toque um acorde</span></div></div>
+ <div id="scenes" role="group" aria-label="Cenas"></div>
  <p id="scene" aria-live="polite"></p>
  <div class="control">
   <label for="mix"><span>Acústico</span><b>Metamorfose</b><span>Sintético</span></label>
@@ -38,5 +44,5 @@
  </section>
 </main>
 <footer>© 2026 William Velásquez · VANTH. Todos os direitos reservados.<br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
-<script src="sf2.js"></script><script src="app.js"></script>
+<script src="sf2.js"></script><script src="harmonia.js"></script><script src="app.js"></script>
 </body></html>

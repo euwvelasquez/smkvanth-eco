@@ -14,6 +14,8 @@ const MODELS = {
   fm1:{name:"FM-1", low:53, keys:27, glow:"#2a7d75"}
 };
 let ctx, master, sf2 = null, sel = 0, model = MODELS.pro, bend = 0, pedal = false, access;
+let chords = [], chordTimer = 0;
+const down = new Set(), tapped = new Map();
 const voices = new Map(), sustained = new Set(), demos = new Map(), rings = [], ccMap = {};
 const make = (tag, parent, cls = "") => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
 
@@ -37,7 +39,7 @@ function demo(key) {
   return demos.get(key);
 }
 function noteOn(key, vel = 100) {
-  audio(); release(key, true);
+  audio(); release(key, true); down.add(key); clearTimeout(chordTimer); chordTimer = setTimeout(showChord, 45);
   const p = SCENES[sel];
   let s; try { s = p.preset >= 0 && sf2 ? sf2.find(p.preset, key, vel) : demo(key); } catch (e) { s = null; }
   if (!s) { $("msg").textContent = "Este som não tem essa nota. Escolha outro."; return; }
@@ -66,9 +68,9 @@ function release(key, fast) {
   v.stop(fast); voices.delete(key); sustained.delete(key);
   document.querySelector(`#keys [data-k="${key}"]`)?.classList.remove("on");
 }
-function noteOff(key) { if (pedal) sustained.add(key); else release(key); }
+function noteOff(key) { down.delete(key); if (!down.size) $("chord").classList.add("past"); if (pedal) sustained.add(key); else release(key); }
 function setPedal(down) { pedal = down; if (!down) [...sustained].forEach(k => release(k)); }
-function allOff() { pedal = false; [...voices.keys()].forEach(k => release(k, true)); }
+function allOff() { pedal = false; down.clear(); tapped.clear(); $("chord").classList.add("past"); [...voices.keys()].forEach(k => release(k, true)); }
 
 // --- eclipse: o sol e o ataque real; a sombra avanca com a Metamorfose ---
 const canvas = $("eclipse"), g = canvas.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,7 +80,7 @@ function draw(now) {
   const size = canvas.clientWidth, dpr = devicePixelRatio || 1;
   if (canvas.width !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size);
-  const c = size / 2, R = size * .19, glow = model.glow, mix = SCENES[sel].mix;
+  const c = size / 2, R = size * .22, glow = model.glow, mix = SCENES[sel].mix;
   const halo = g.createRadialGradient(c, c, R * .8, c, c, R * (1.5 + SCENES[sel].eco * .12));
   halo.addColorStop(0, glow); halo.addColorStop(1, "transparent");
   g.fillStyle = halo; g.fillRect(0, 0, size, size);
@@ -89,11 +91,9 @@ function draw(now) {
     g.beginPath(); g.arc(c, c, R + age * (c - R) * (.55 + (r.key % 12) / 26), 0, 7); g.stroke();
   }
   g.globalAlpha = 1;
-  g.save(); g.beginPath(); g.arc(c, c, R, 0, 7); g.clip();
-  g.fillStyle = "#E5E1D9"; g.fillRect(0, 0, size, size);
-  g.fillStyle = "#0B0D12"; g.beginPath(); g.arc(c + (1 - mix) * R * 1.9, c - (1 - mix) * R * .5, R * .965, 0, 7); g.fill();
-  g.restore();
-  g.strokeStyle = glow; g.lineWidth = 1; g.beginPath(); g.arc(c, c, c * .76, 0, 7); g.stroke();
+  g.fillStyle = "#E5E1D9"; g.beginPath(); g.arc(c - (1 - mix) * R * .2, c + (1 - mix) * R * .08, R, 0, 7); g.fill();
+  g.fillStyle = "#0B0D12"; g.beginPath(); g.arc(c, c, R * .95, 0, 7); g.fill();
+  g.strokeStyle = glow; g.lineWidth = 1; g.beginPath(); g.arc(c, c, size * .4, 0, 7); g.stroke();
   if (rings.length) animate();
 }
 function animate() { if (!frame) frame = requestAnimationFrame(draw); }
@@ -103,7 +103,7 @@ function store() { try { localStorage.setItem("smkvanth-eco", JSON.stringify(SCE
 function setScene(i) {
   sel = i; const s = SCENES[i];
   $("mix").value = s.mix; $("eco").value = s.eco; $("preset").value = s.preset; $("scene").textContent = s.text;
-  [...$("orbit").querySelectorAll("button")].forEach((b, j) => { b.classList.toggle("on", i === j); b.setAttribute("aria-pressed", i === j); });
+  [...$("scenes").children].forEach((b, j) => { b.classList.toggle("on", i === j); b.setAttribute("aria-pressed", i === j); });
   animate();
 }
 function setModel(id) {
@@ -182,11 +182,55 @@ $("file").onchange = async e => {
   e.target.value = "";
 };
 SCENES.forEach((s, i) => {
-  const b = make("button", $("orbit")), a = (-90 + i * 72) * Math.PI / 180;
-  b.textContent = s.l; make("small", b).textContent = s.name; b.setAttribute("aria-label", "Cena " + s.name);
-  b.style.left = 50 + 38 * Math.cos(a) + "%"; b.style.top = 50 + 38 * Math.sin(a) + "%";
+  const b = make("button", $("scenes"));
+  b.textContent = s.l; make("small", b).textContent = s.name; b.title = s.name; b.setAttribute("aria-label", "Cena " + s.name);
   b.onclick = () => { audio(); setScene(i); };
 });
+
+// --- campo harmonico ---
+function showChord() {
+  const found = identify([...down], chords, $("tonic").value); if (!found) return;
+  const d = found.degree >= 0 ? chords[found.degree] : null;
+  $("chordName").textContent = found.name; $("chordName").classList.toggle("long", found.name.length > 5);
+  $("chordDeg").textContent = d ? "grau " + d.roman : found.kind === "acorde" ? "fora do campo" : found.kind;
+  $("chord").classList.toggle("past", !down.size);
+  [...$("orbit").querySelectorAll("button")].forEach((b, i) => b.classList.toggle("on", i === found.degree));
+}
+// tocar um grau: as notas ficam entre a regiao central do teclado
+function playDegree(i) {
+  stopDegree(i);
+  const c = chords[i], root = 53 + (c.pc - 53 % 12 + 12) % 12, notes = c.intervals.map(x => root + x);
+  tapped.set(i, notes); notes.forEach(n => noteOn(n, 90));
+}
+function stopDegree(i) { const notes = tapped.get(i); if (notes) { tapped.delete(i); notes.forEach(noteOff); } }
+function buildField() {
+  [...tapped.keys()].forEach(stopDegree);
+  chords = field($("tonic").value, $("mode").value, $("sevenths").checked);
+  $("orbit").querySelectorAll("button").forEach(b => b.remove());
+  chords.forEach((c, i) => {
+    const b = make("button", $("orbit")), a = (-90 + i * 360 / 7) * Math.PI / 180;
+    b.textContent = c.roman.replace("7M", "").replace("7", ""); make("small", b).textContent = c.name;
+    b.setAttribute("aria-label", "grau " + c.roman + ", " + c.name);
+    b.style.left = 50 + 40 * Math.cos(a) + "%"; b.style.top = 50 + 40 * Math.sin(a) + "%";
+    b.onpointerdown = e => { b.releasePointerCapture(e.pointerId); playDegree(i); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => stopDegree(i);
+    b.onkeydown = e => { if (!e.repeat && (e.key === "Enter" || e.key === " ")) playDegree(i); }; b.onkeyup = () => stopDegree(i);
+  });
+  $("chordName").textContent = "—"; $("chordName").classList.remove("long"); $("chordDeg").textContent = "toque um acorde";
+  try { localStorage.setItem("smkvanth-campo", JSON.stringify([$("tonic").value, $("mode").value, $("sevenths").checked])); } catch (e) {}
+}
+function setTonics(keep) {
+  const list = MODES[$("mode").value].tonics;
+  $("tonic").replaceChildren(...list.map(t => new Option(t, t)));
+  $("tonic").value = list.find(t => pcOf(t) === pcOf(keep)) || "C";
+}
+for (const id in MODES) $("mode").append(new Option(MODES[id].name, id));
+let saved = ["C","maior",false];
+try { const s = JSON.parse(localStorage.getItem("smkvanth-campo")); if (MODES[s[1]] && MODES[s[1]].tonics.includes(s[0])) saved = s; } catch (e) {}
+$("mode").value = saved[1]; setTonics(saved[0]); $("sevenths").checked = !!saved[2];
+$("mode").onchange = () => { setTonics($("tonic").value); buildField(); };
+$("tonic").onchange = $("sevenths").onchange = buildField;
+buildField();
 for (const id in MODELS) { const b = make("button", $("models")); b.textContent = MODELS[id].name; b.dataset.m = id; b.onclick = () => setModel(id); }
 try { JSON.parse(localStorage.getItem("smkvanth-eco")).forEach(([m, e], i) => { if (SCENES[i] && m >= 0 && m <= 1 && e >= .2 && e <= 5) Object.assign(SCENES[i], {mix:m, eco:e}); }); } catch (e) {}
 addEventListener("blur", allOff); addEventListener("resize", animate);
