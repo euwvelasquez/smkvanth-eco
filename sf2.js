@@ -14,7 +14,7 @@ function parseSF2(buf) {
   for (const k of ["smpl","phdr","pbag","pgen","inst","ibag","igen","shdr"])
     if (!c[k]) throw Error("SF2 incompleto");
   const u16 = (k, o) => d.getUint16(c[k][0] + o, true);
-  const names = [];
+  const names = [], cache = new Map();
   for (let i = 0; i < c.phdr[1] / 38 - 1; i++)
     names.push(String.fromCharCode(...new Uint8Array(buf, c.phdr[0] + i * 38, 20)).split("\0")[0]);
 
@@ -45,14 +45,28 @@ function parseSF2(buf) {
         const h = c.shdr[0] + z.link * 46;
         const start = d.getUint32(h + 20, true), end = d.getUint32(h + 24, true), rate = d.getUint32(h + 36, true);
         if (end <= start || end * 2 > c.smpl[1] || !rate) continue;
-        const data = new Float32Array(end - start);
-        data.forEach((_, i) => data[i] = d.getInt16(c.smpl[0] + (start + i) * 2, true) / 32768);
+        let data = cache.get(start + ":" + end);
+        if (!data) {
+          data = new Float32Array(end - start);
+          data.forEach((_, i) => data[i] = d.getInt16(c.smpl[0] + (start + i) * 2, true) / 32768);
+          cache.set(start + ":" + end, data);
+        }
         const root = z.root >= 0 ? z.root : d.getUint8(h + 40);
         const cents = (z.coarse || 0) * 100 + (z.fine || 0) + d.getInt8(h + 41);
         return {data, rate, root, cents, id: start};
       }
     }
   }
-  return {names, find};
+  // bytes das amostras que um som usa (cada amostra conta uma vez)
+  function size(preset) {
+    const used = new Map();
+    for (const pz of zones("pbag", "pgen", u16("phdr", preset*38+24), u16("phdr", (preset+1)*38+24), 41))
+      for (const z of zones("ibag", "igen", u16("inst", pz.link*22+20), u16("inst", (pz.link+1)*22+20), 53)) {
+        const h = c.shdr[0] + z.link * 46;
+        used.set(z.link, Math.max(0, d.getUint32(h + 24, true) - d.getUint32(h + 20, true)) * 2);
+      }
+    return [...used.values()].reduce((a, b) => a + b, 0);
+  }
+  return {names, find, size};
 }
 
