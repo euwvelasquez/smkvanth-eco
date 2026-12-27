@@ -51,6 +51,29 @@
    <div id="buttons"></div>
    <div id="keys"></div>
   </div>
+  <div id="fm1" hidden>
+   <div id="fmPanel">
+    <div class="fmleft"><div id="fmLeft"></div><div class="fmoct"><button id="fmDown">OCT−</button><button id="fmUp">OCT+</button></div></div>
+    <canvas id="fmScreen" width="240" height="240" aria-label="Tela do FM-1"></canvas>
+    <div class="fmright"><div id="fmKnobs"></div><div id="fmButtons"></div></div>
+    <div id="fmKeys"></div>
+   </div>
+   <details><summary>Como usar o FM-1</summary>
+    <ul>
+     <li><b>Knobs:</b> arraste para cima ou para baixo, ou use a rolagem. A base da tela mostra o que cada KNOB faz agora.</li>
+     <li><b>PRESETS</b> troca o som (001 a 128), <b>ALGORITHM</b> escolhe 1 dos 32 algoritmos (com Shift, transpõe).</li>
+     <li><b>SELECT:</b> muda de página. Em FX, anda pelos 6 efeitos; com <b>SEL</b> ligado, muda a ordem deles.</li>
+     <li><b>FX, ENV, LFO:</b> efeitos, envelope e modulação.</li>
+     <li><b>EDIT:</b> as teclas de cima escolhem OP1 a OP6, PIT, GLO, MONO ou POLY.</li>
+     <li><b>ARP:</b> arpejo. <b>SEQ:</b> 16 passos, com <b>REC</b> para escrever e <b>PLAY</b> para tocar.</li>
+     <li><b>Na tela inicial</b>, os quatro KNOBs são um atalho nosso para filtro e reverb.</li>
+     <li><b>ARP e SEQ:</b> para desligar, aperte o botão de novo já na tela dele.</li>
+     <li><b>SAVE:</b> segure para gravar o som neste navegador. <b>HOME:</b> volta à tela inicial.</li>
+     <li><b>OCT:</b> Shift + clique volta a zero.</li>
+    </ul>
+    <p>As funções seguem o manual do FM-1. O motor de som e os timbres são nossos, então não soam idênticos ao aparelho. Os 16 primeiros sons vêm prontos; os demais começam em branco.</p>
+   </details>
+  </div>
   <div id="colors" role="group" aria-label="Cor da luz do pad"><span>Luz do pad <b id="padNum">1</b>:</span></div>
   <div class="memory"><div><i id="memBar"></i></div><p id="memText"></p></div>
   <div class="sound">
@@ -79,5 +102,5 @@
  </section>
 </main>
 <footer>© 2026 William Velásquez · VANTH. Todos os direitos reservados.<br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
-<script src="sf2.js"></script><script src="harmonia.js"></script><script src="app.js"></script>
+<script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script>
 </body></html>
