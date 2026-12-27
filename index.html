@@ -66,7 +66,7 @@
     <li><b>Botões:</b> um clique liga e mostra a função de cada knob. Outro clique desliga.</li>
     <li><b>ARP e NOTE REPEAT:</b> modo, andamento, divisão, swing, duração e Latch.</li>
     <li><b>SCALE:</b> tônica e escala. <b>CHORD:</b> qualidade e tipo do acorde; "Campo" segue o tom escolhido acima.</li>
-    <li><b>PATCH:</b> K1 ataques, K2 SF2, K3 Synth FM, K4 eco, K8 salva. <b>PARA:</b> ajusta os pads de Synth FM.</li>
+    <li><b>PATCH:</b> K1 gravados, K2 SF2, K3 Synth FM, K4 eco, K5 demos, K8 salva. <b>PARA:</b> ajusta os pads de Synth FM.</li>
     <li><b>FX:</b> filtro, distorção, reverb e delay de cada pad.</li>
     <li><b>SEQ:</b> os 16 pads viram passos. No modo Key, clique no passo e toque as notas. No modo Drum, clique na trilha duas vezes para editar. <b>&gt;</b> pede para apagar; confirme no Dó mais agudo.</li>
     <li><b>GLOBE:</b> memórias, canais, curvas de toque e pedal. K8 e depois <b>&gt;</b> restaura tudo.</li>
@@ -101,11 +101,18 @@
      <li><b>Na tela inicial</b>, os quatro KNOBs são um atalho nosso para filtro e reverb.</li>
      <li><b>ARP e SEQ:</b> para desligar, aperte o botão de novo já na tela dele.</li>
      <li><b>SAVE:</b> segure para gravar o som neste navegador. <b>HOME:</b> volta à tela inicial.</li>
-     <li><b>Teclas brancas:</b> use a chave acima para tocar ou para trocar de timbre.</li>
+     <li><b>Teclas brancas:</b> use a chave acima para tocar ou para trocar de timbre. Os nomes mostram o grupo de 16 do timbre atual.</li>
      <li><b>OCT:</b> Shift + clique volta a zero.</li>
     </ul>
-    <p>As funções seguem o manual do FM-1. O motor de som e os timbres são nossos, então não soam idênticos ao aparelho. Os 16 primeiros sons vêm prontos; os demais começam em branco.</p>
+    <p>As funções seguem o manual do FM-1. De 001 a 128 estão os timbres de fábrica publicados pela M-VAVE; de 129 a 144, os sons VANTH. O motor de som é nosso, então pode haver diferença em relação ao aparelho.</p>
    </details>
+  </div>
+  <div id="bank">
+   <h3>Banco de timbres</h3>
+   <p id="bankHint"></p>
+   <input type="search" id="find" placeholder="Buscar timbre" aria-label="Buscar timbre">
+   <div id="cats" role="group" aria-label="Categorias"></div>
+   <div id="tlist"></div>
   </div>
  </section>
  <section>
@@ -114,6 +121,10 @@
   <ol><li>Som e identidade no navegador <small>agora</small></li><li>Backup e estudo do teclado</li><li>Primeiro firmware de teste</li><li>Ataque e Eco nos pads</li></ol>
  </section>
 </main>
-<footer>© 2026 William Velásquez · VANTH. Todos os direitos reservados.<br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
-<script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script>
+<footer><details><summary>Créditos dos sons</summary>
+<p>Piano Cauda: <a href="https://sfzinstruments.github.io/pianos/salamander">Salamander Grand Piano</a>, de Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> (recortado e convertido).<br>
+Piano Upright: <a href="https://github.com/sgossner/VCSL">VCSL</a>, CC0.<br>
+Demais gravados: <a href="https://www.schristiancollins.com/generaluser">GeneralUser GS</a>, de S. Christian Collins (reduzidos e convertidos).<br>
+Timbres FM 001 a 128: publicados pela <a href="https://github.com/m-vave/smk37_open">M-VAVE</a>, <a href="LICENSE-Apache-2.0.txt">Apache-2.0</a>.</p></details>© 2026 William Velásquez · VANTH. Todos os direitos reservados.<br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
+<script src="factory.js"></script><script src="sons.js"></script><script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script>
 </body></html>

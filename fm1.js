@@ -21,6 +21,23 @@ function engine() {
   const amp = l => l <= 0 ? 0 : Math.pow(2, (l - 99) / 8);
   const speed = (r, up) => .3 * Math.pow(2, r / 7.5) * (up ? 3 : 1);
   const move = (cur, to, r, dt) => cur < to ? Math.min(to, cur + speed(r, true) * dt) : Math.max(to, cur - speed(r, false) * dt);
+  // curvas do formato DX7 (nivel, envelope, escala por tecla), conforme o motor aberto msfa (Apache-2.0)
+  const LUT = [0,5,9,13,17,20,23,25,27,29,31,33,35,37,39,41,42,43,45,46];
+  const EXP = [0,1,2,3,4,5,6,7,8,9,11,14,16,19,23,27,33,39,47,56,66,80,94,110,126,142,158,174,190,206,222,238,250];
+  const PIT = [-128,-116,-104,-95,-85,-76,-68,-61,-56,-52,-49,-46,-43,-41,-39,-37,-35,-33,-32, ...Array.from({length:64}, (_, i) => i - 31), 33,34,35,38,40,43,46,49,53,58,65,73,82,92,103,115,127];
+  const scaled = l => l >= 20 ? 28 + Math.min(99, l) : LUT[Math.max(0, l | 0)];
+  const dxAmp = u => Math.pow(2, (u - 127) / 8);
+  function keyScale(note, o) {
+    const off = note - o.bp - 17, group = off >= 0 ? Math.floor((off + 1) / 3) : Math.floor((1 - off) / 3), depth = off >= 0 ? o.rd : o.ld, curve = off >= 0 ? o.rc : o.lc;
+    const s = curve === 0 || curve === 3 ? (group * depth * 329) >> 12 : (EXP[Math.min(32, group)] * depth * 329) >> 15;
+    return curve < 2 ? -s : s;
+  }
+  function dxMove(cur, to, r, extra, dt) {
+    const q = Math.min(63, ((r * 41) >> 6) + extra), v = (4 + (q & 3)) * Math.pow(2, 8 + (q >> 2)) * 8 * 689.0625 / 16777216;
+    if (cur > to) return Math.max(to, cur - v * dt);
+    if (cur < 40) cur = Math.min(to, 40);
+    return Math.min(to, cur + v * dt * (2 + (127 - cur) / 8));
+  }
   registerProcessor("fm6", class extends AudioWorkletProcessor {
     constructor(o) {
       super(); this.algs = o.processorOptions.algs; this.voices = []; this.patch = null; this.bend = 0; this.lfo = 0; this.hold = 0; this.sh = 0;
@@ -38,30 +55,36 @@ function engine() {
       if (p.mono) this.voices = []; else this.voices = this.voices.filter(v => v.note !== note);
       if (this.voices.length >= 12) this.voices.shift();
       if (p.lfo.sync) this.lfo = 0;
-      const ops = p.ops.map((o, i) => {
+      const tn = note + p.transpose - 24, vk = o => 1 - o.kvs / 7 * (1 - Math.pow(vel / 127, 1.5));
+      const ops = p.ops.map(p.dx ? (o, i) => {
+        const out = Math.max(0, Math.min(127, scaled(o.out) + (o.out ? keyScale(tn, o) : 0)));
+        return {i, stage:0, env:scaled(o.l[3]), level:o.out ? dxAmp(out) * vk(o) : 0, phase:p.sync ? 0 : Math.random(), last:0, gain:0,
+          extra:(o.rs * Math.min(31, Math.max(0, Math.floor(tn / 3) - 7))) >> 3};
+      } : (o, i) => {
         const x = clamp((note - (o.bp + 9)) / 36, -1, 1), depth = x < 0 ? o.ld : o.rd, curve = x < 0 ? o.lc : o.rc, a = Math.abs(x);
         const level = o.out > 0 ? Math.max(0, Math.min(99, o.out + (curve < 2 ? -1 : 1) * depth * (curve % 2 ? a * a : a))) : 0;
         const v = 1 - o.kvs / 7 * (1 - Math.pow(vel / 127, 1.5));
         return {i, stage:0, env:o.l[3], level:amp(level) * v, phase:p.sync ? 0 : Math.random(), last:0, gain:0, rs:Math.pow(2, o.rs * (note - 60) / 96)};
       });
-      this.voices.push({note, vel, ops, off:false, age:0, ps:0, pe:p.pit.l[3], y1:0, y2:0, e:p.env ? 0 : 1, attacking:true});
+      this.voices.push({note, vel, ops, off:false, age:0, gone:0, ps:0, pe:p.pit.l[3], y1:0, y2:0, e:p.env ? 0 : 1, attacking:true});
     }
     process(_, outputs) {
       const out = outputs[0][0], p = this.patch, n = out.length, dt = n / sampleRate;
       if (!p) return true;
       const alg = this.algs[p.alg], l = p.lfo;
-      const before = this.lfo; this.lfo += .06 * Math.pow(2, l.speed / 11) * dt;
+      const before = this.lfo; const sr = Math.max(1, (165 * l.speed) >> 6);
+      this.lfo += (p.dx ? .00587 * sr * (sr < 160 ? 11 : 11 + ((sr - 160) >> 4)) : .06 * Math.pow(2, l.speed / 11)) * dt;
       if (Math.floor(before) !== Math.floor(this.lfo)) this.sh = Math.random() * 2 - 1;
       const f = this.lfo - Math.floor(this.lfo);
       const wave = [1 - 4 * Math.abs(f - .5), 1 - 2 * f, 2 * f - 1, f < .5 ? 1 : -1, Math.sin(TAU * f), this.sh][l.wave];
-      const fb = p.fb ? .6 * Math.pow(2, p.fb - 7) : 0, norm = .22 / Math.sqrt(alg.carriers.length);
+      const fb = p.fb ? (p.dx ? 1 : .6) * Math.pow(2, p.fb - 7) : 0, norm = .22 / Math.sqrt(alg.carriers.length);
       const mods = [0,1,2,3,4,5].map(t => alg.mods.filter(m => m[1] === t).map(m => m[0]));
       const sig = new Float64Array(6);
       for (let k = this.voices.length - 1; k >= 0; k--) {
         const v = this.voices[k]; v.age += dt;
         const fade = l.delay ? Math.min(1, v.age / (l.delay / 33)) : 1;
         const s = v.ps; v.pe = move(v.pe, p.pit.l[s], p.pit.r[s], dt); if (v.ps < 2 && v.pe === p.pit.l[s]) v.ps++;
-        const semis = v.note + (p.transpose - 24) + this.bend + (v.pe - 50) * .96 + wave * fade * l.pmd / 99 * [0,.1,.25,.45,.7,1.1,2,4][l.pms];
+        const semis = v.note + (p.transpose - 24) + this.bend + (p.dx ? PIT[Math.round(Math.max(0, Math.min(99, v.pe)))] * .375 : (v.pe - 50) * .96) + wave * fade * l.pmd / 99 * [0,.1,.25,.45,.7,1.1,2,4][l.pms];
         const base = 440 * Math.pow(2, (semis - 69) / 12);
         // envelope ADSR do botao ENV (so quando editado)
         let e0 = v.e;
@@ -72,15 +95,17 @@ function engine() {
           else v.e += (sus / 8 - v.e) * (1 - Math.exp(-dt / (t(d) * .7)));
         } else v.e = e0 = 1;
         let alive = false;
+        if (v.off) v.gone += dt;
         for (const op of v.ops) {
           const o = p.ops[op.i], st = op.stage, target = o.l[st];
-          op.env = move(op.env, target, Math.min(99, o.r[st] * (st ? op.rs : 1)), dt);
-          if (st < 2 && op.env === target) op.stage++;
+          const goal = p.dx ? scaled(target) : target;
+          op.env = p.dx ? dxMove(op.env, goal, o.r[st], op.extra, dt) : move(op.env, goal, Math.min(99, o.r[st] * (st ? op.rs : 1)), dt);
+          if (st < 2 && op.env === goal) op.stage++;
           const am = 1 - l.amd / 99 * o.ams / 3 * fade * (1 - wave) / 2;
-          op.from = op.gain; op.gain = amp(op.env) * op.level * am;
+          op.from = op.gain; op.gain = (p.dx ? dxAmp(op.env) : amp(op.env)) * op.level * am;
           let hz = o.fixed ? Math.pow(10, (o.coarse % 4) + o.fine / 100) : base * (o.coarse || .5) * (1 + o.fine / 100);
           op.inc = hz * Math.pow(2, (o.det - 7) * 1.5 / 1200) / sampleRate;
-          if (alg.carriers.includes(op.i) && (!v.off || op.env > 6)) alive = true;
+          if (alg.carriers.includes(op.i) && (!v.off || (v.gone < 8 && op.env > (p.dx ? 20 : 6)))) alive = true;
         }
         if (v.off && p.env && v.e < .001) alive = false;
         for (let i = 0; i < n; i++) {
@@ -141,7 +166,23 @@ const VOICES = [
 ];
 const ABOUT = ["Piano elétrico clássico","Piano de sino suave","Sinos brilhantes","Baixo redondo","Metais encorpados","Cordas em conjunto","Órgão de barras","Fundo que respira","Corda beliscada","Barras de madeira","Solo afiado","Sopro doce","Teclado percussivo","Cristal frio","Grave profundo","Vozes sintéticas"];
 const INIT = () => voice("INIT VOICE", 1, 0, [op(1,99,[99,99,99,70,99,99,99]), ...Array(5).fill(op(1,0,[99,99,99,70,99,99,99]))]);
-const factory = i => VOICES[i] ? structuredClone(VOICES[i]) : INIT();
+// 001-128: os timbres de fabrica (factory.js). 129-144: os sons VANTH.
+const DX = Uint8Array.from(atob(FACTORY_DX7), c => c.charCodeAt(0));
+function unpack(i) {
+  const raw = DX.subarray(i * 128, i * 128 + 128), at = k => raw[102 + k];
+  const ops = Array.from({length:6}, (_, n) => {
+    const b = raw.subarray((5 - n) * 17, (6 - n) * 17);
+    return {r:[...b.subarray(0, 4)], l:[...b.subarray(4, 8)], bp:b[8], ld:b[9], rd:b[10], lc:b[11] & 3, rc:(b[11] >> 2) & 3, rs:b[12] & 7, det:(b[12] >> 3) & 15,
+      ams:b[13] & 3, kvs:(b[13] >> 2) & 7, out:b[14], fixed:b[15] & 1, coarse:(b[15] >> 1) & 31, fine:b[16]};
+  });
+  return {name:String.fromCharCode(...raw.subarray(118, 128)).replace(/\s+$/, ""), dx:1, alg:at(8) & 31, fb:at(9) & 7, sync:(at(9) >> 3) & 1, transpose:at(15), mono:0, env:null, ops,
+    pit:{r:[at(0), at(1), at(2), at(3)], l:[at(4), at(5), at(6), at(7)]},
+    lfo:{speed:at(10), delay:at(11), pmd:at(12), amd:at(13), sync:at(14) & 1, wave:Math.min(5, (at(14) >> 1) & 7), pms:(at(14) >> 4) & 7}, fx:baseFx()};
+}
+const FM = 128, TOTAL = FM + VOICES.length;
+const factory = i => i < FM ? unpack(i) : VOICES[i - FM] ? structuredClone(VOICES[i - FM]) : INIT();
+const names = Array.from({length:TOTAL}, (_, i) => i < FM ? unpack(i).name : VOICES[i - FM].name);
+const category = i => i >= FM ? "VANTH" : i >= 96 ? "Percussão e efeitos" : i < 32 ? ["Pianos","Órgãos","Leads","Pads"][i % 4] : i < 64 ? ["Guitarras","Guitarras","Baixos","Baixos"][i % 4] : ["Metais","Sopros","Cordas","Vozes"][i % 4];
 
 // --- estado ---
 const RATES = ["1/4","1/8","1/8T","1/16","1/16T","1/32"], BEATS = [1,.5,1/3,.25,1/6,.125];
@@ -156,8 +197,16 @@ let ctx, node, ready, out, analyser, fxIn, chain = [], reverbKey = "";
 let playing = 0, rec = 0, cursor = 0, stepNow = -1, seqTimer = 0, arpTimer = 0, arpStep = 0, pool = [], keysDown = new Set(), sustain = false;
 const sounding = new Set(), held = new Map(), delayed = new Set();
 
-function persist() { try { localStorage.setItem("smkvanth-fm1", JSON.stringify({saved, glob, patterns:seq.patterns, master})); } catch (e) {} }
-function load(i) { slot = (i + 128) % 128; patch = saved[slot] ? structuredClone(saved[slot]) : factory(slot); apply(); rebuild(); }
+function persist() { try { localStorage.setItem("smkvanth-fm1b", JSON.stringify({saved, glob, patterns:seq.patterns, master})); } catch (e) {} }
+function load(i) { slot = (i + TOTAL) % TOTAL; patch = saved[slot] ? structuredClone(saved[slot]) : factory(slot); apply(); rebuild(); keyNames(); }
+// as 16 teclas brancas mostram o grupo de 16 onde esta o timbre atual
+function keyNames() {
+  Object.values(keyEls).forEach(b => {
+    if (b.dataset.step === undefined) return;
+    const n = Math.floor(slot / 16) * 16 + +b.dataset.step, label = b.querySelectorAll("span");
+    b.dataset.slot = n; label[0].textContent = saved[n]?.name || names[n] || ""; label[1].textContent = n < TOTAL ? n + 1 : "";
+  });
+}
 
 // --- audio e efeitos ---
 function init(context) {
@@ -357,6 +406,9 @@ function box(g, x, y, w, h, r, fill) { g.fillStyle = fill; g.beginPath(); g.roun
 function draw() {
   if (!ui) return;
   const c = $("fmScreen"), g = c.getContext("2d"), now = performance.now(), list = params(), hot = accent();
+  const px = Math.max(240, Math.round(c.getBoundingClientRect().width * (window.devicePixelRatio || 1)));
+  if (c.width !== px) c.width = c.height = px;
+  g.setTransform(px / 240, 0, 0, px / 240, 0, 0);
   g.fillStyle = "#08090c"; g.fillRect(0, 0, 240, 240);
   g.textAlign = "left"; g.font = "700 12px 'Space Grotesk',sans-serif"; g.fillStyle = IVORY; g.fillText("SMKVANTH", 8, 17);
   g.textAlign = "right"; g.fillText((playing ? "▶ " : rec ? "● " : "") + "KNOBS " + (page + 1) + "/" + pages().length, 232, 17);
@@ -368,7 +420,7 @@ function draw() {
   else if (screen === "home") {
     box(g, 6, 32, 228, 70, 8, "#171b24"); g.fillStyle = hot; g.fillRect(6, 36, 3, 62);
     g.fillStyle = IVORY; g.font = "600 27px 'Space Grotesk',sans-serif"; g.fillText(patch.name, 18, 66, 210);
-    g.font = "500 12px sans-serif"; g.fillText(VOICES[slot] ? ABOUT[slot] : "posição livre " + (slot + 1), 18, 88, 210);
+    g.font = "500 12px sans-serif"; g.fillText(slot >= FM ? ABOUT[slot - FM] : category(slot) + " · fábrica M-VAVE", 18, 88, 210);
     box(g, 6, 108, 228, 34, 8, "#171b24"); g.fillStyle = IVORY; g.font = "600 12px 'Space Grotesk',sans-serif"; g.fillText("nº " + String(slot + 1).padStart(3, "0"), 16, 130);
     g.textAlign = "right"; g.fillText("algoritmo " + (patch.alg + 1), 224, 130);
     if (analyser) { const data = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(data); g.strokeStyle = hot; path(g, Array.from({length:225}, (_, i) => [8 + i, 158 + (data[i * 3] - 128) * .25])); }
@@ -414,7 +466,7 @@ function leds() {
   Object.entries(keyEls).forEach(([n, b]) => {
     const white = !(n in BLACK), i = white ? +b.dataset.step : -1;
     b.classList.toggle("step", seq.on && white && steps()[i].length > 0); b.classList.toggle("now", seq.on && white && i === stepNow);
-    if (white) b.classList.toggle("cur", +b.dataset.step === slot);
+    if (white) b.classList.toggle("cur", +b.dataset.slot === slot);
     b.classList.toggle("sel", screen === "edit" && ({"OP1":"0","OP2":"1","OP3":"2","OP4":"3","OP5":"4","OP6":"5","PIT":"pit","GLO":"glo","MONO":patch.mono ? section : "", "POLY":patch.mono ? "" : section}[BLACK[n]] === section));
   });
 }
@@ -457,8 +509,9 @@ function knob(parent, name, hint, onStep) {
 // hooks: keyDown(n) / keyUp(n) passam pelo mesmo caminho do MIDI e da roda
 function build(hooks) {
   try {
-    const s = JSON.parse(localStorage.getItem("smkvanth-fm1"));
-    saved = s.saved || {}; Object.assign(glob, s.glob); if (s.patterns?.length === 16) seq.patterns = s.patterns; if (s.master >= 0) master = s.master; patch = saved[0] ? structuredClone(saved[0]) : factory(0);
+    const now = JSON.parse(localStorage.getItem("smkvanth-fm1b")), s = now || JSON.parse(localStorage.getItem("smkvanth-fm1"));
+    // sons gravados antes dos timbres de fabrica: os 16 primeiros eram os VANTH, hoje em 129-144
+    saved = now ? s.saved || {} : Object.fromEntries(Object.entries(s.saved || {}).map(([k, v]) => [+k < 16 ? +k + FM : +k, v])); Object.assign(glob, s.glob); if (s.patterns?.length === 16) seq.patterns = s.patterns; if (s.master >= 0) master = s.master; patch = saved[0] ? structuredClone(saved[0]) : factory(0);
   } catch (e) {}
   const left = $("fmLeft"), K = $("fmKnobs"), wake = () => hooks.wake();
   knob(left, "MASTER", "volume geral", n => { wake(); master = clamp(master + n * 3, 0, 100); if (out) out.gain.value = master / 100; say("Volume " + master + "%"); persist(); });
@@ -489,13 +542,13 @@ function build(hooks) {
   const keys = $("fmKeys"), notes = Array.from({length:27}, (_, i) => 53 + i), w = 100 / 16; let n = 0;
   for (const k of notes) {
     const black = k in BLACK, b = el("button", keys, black ? "b" : "w"); keyEls[k] = b; el("i", b);
-    if (black) el("span", b, "", BLACK[k]); else { b.dataset.step = n; el("span", b, "name", VOICES[n].name); el("span", b, "", n + 1); }
+    if (black) el("span", b, "", BLACK[k]); else { b.dataset.step = n; b.dataset.slot = n; el("span", b, "name", names[n]); el("span", b, "", n + 1); }
     b.setAttribute("aria-label", BLACK[k] || "nota " + k);
     b.style.width = w * .82 + "%"; b.style.left = (black ? n * w - w * .41 : n++ * w + w * .09) + "%";
     let playingKey = false;
     const start = () => {
       wake(); const label = BLACK[k];
-      if (picking && !black) { load(+b.dataset.step); screen = "home"; lights(); leds(); draw(); }
+      if (picking && !black) { if (+b.dataset.slot >= TOTAL) return; load(+b.dataset.slot); screen = "home"; lights(); leds(); draw(); }
       if (screen === "edit" && label) {
         if (label === "MONO" || label === "POLY") { patch.mono = label === "MONO" ? 1 : 0; apply(); say(label === "MONO" ? "Modo mono" : "Modo poly, 12 vozes"); }
         else section = {OP1:"0",OP2:"1",OP3:"2",OP4:"3",OP5:"4",OP6:"5",PIT:"pit",GLO:"glo"}[label];
@@ -509,7 +562,7 @@ function build(hooks) {
     b.onkeydown = e => { if (!e.repeat && (e.key === "Enter" || e.key === " ")) start(); }; b.onkeyup = end;
   }
   [...$("fmPick").children].forEach(b => b.onclick = () => { picking = b.dataset.pick === "1"; [...$("fmPick").children].forEach(x => x.classList.toggle("on", x === b)); });
-  ui = true; lights(); leds(); draw();
+  ui = true; keyNames(); lights(); leds(); draw();
   setInterval(() => { if (!$("fm1").hidden) draw(); }, 70);
 }
 
@@ -522,7 +575,8 @@ function route(dest) { if (ctx) { analyser.disconnect(); analyser.connect(dest |
 
 return {build, init, down, up, pedal, panic, paint, useExternal, restore, route,
   note:(n, v, isOn) => send(isOn ? {t:"on", note:n, vel:v} : {t:"off", note:n}),
-  voiceName:i => VOICES[i]?.name || "INIT " + (i + 1), voiceAlg:i => factory(i).alg, voiceFb:i => factory(i).fb, count:VOICES.length,
+  voiceName:i => names[i] || "INIT " + (i + 1), voiceAlg:i => factory(i).alg, voiceFb:i => factory(i).fb, count:TOTAL, category,
+  select:i => { load(i); screen = "home"; if (ui) { lights(); leds(); draw(); } },
   bend:v => send({t:"bend", v:v * (v > 0 ? glob.up : glob.down)}),
   setMod:v => { patch.lfo.pmd = Math.round(v * 99); apply(); },
   cc:(i, v) => { if (i === 4) { master = Math.round(v * 100); if (out) out.gain.value = v; return; } const p = params()[i]; if (p) { p.set(Math.round(p.min + (p.max - p.min) * v)); draw(); } },

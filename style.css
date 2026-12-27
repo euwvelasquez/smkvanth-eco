@@ -173,3 +173,94 @@ details{border:1px solid var(--graphite);border-radius:12px;padding:10px 16px}de
  #device.smk25 .nav{grid-template-columns:1fr 1fr}
  #fmPanel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
+
+/* ===== instrumento ampliado: usa a largura da tela e cresce sem borrar (--z vem do app.js) ===== */
+#studio{--z:1;width:min(1420px,100vw - 20px);margin-left:calc(50% - min(710px,50vw - 10px));margin-right:0}
+#studio>:not(#device,#fm1){max-width:1000px;margin-left:auto;margin-right:auto}
+#device,#fm1{max-width:1000px;margin-left:auto;margin-right:auto;zoom:var(--z)}
+#device{gap:12px 16px;padding:20px 22px 18px;border-radius:20px;border:1px solid #ffffff55;border-bottom:5px solid var(--glow);text-align:center;
+ background:linear-gradient(180deg,#ffffff66,#ffffff00 14%,#0000 82%,#0000001f),repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),var(--body);
+ box-shadow:inset 0 1px 0 #fff8,inset 0 0 0 4px #0000000d,0 4px 0 #0006,0 30px 70px #000b}
+#device.dark,#device.smk25{border-color:#ffffff26;border-bottom-color:var(--glow);background:linear-gradient(180deg,#ffffff1c,#ffffff00 16%,#0000 80%,#0000004d),repeating-linear-gradient(90deg,#ffffff09 0 1px,#0000 1px 3px),var(--body)}
+#badge{font-weight:700;font-size:13px;border:1.5px solid currentColor;border-radius:6px;padding:2px 0;width:auto;min-width:72px}
+
+/* tela com vidro */
+.screen{position:relative;border:3px solid #15171d;border-radius:12px;padding:12px;background:radial-gradient(130% 100% at 50% 0,#141a2a,#05060a 70%);box-shadow:inset 0 0 18px #000,0 0 0 1px #0008,0 1px 0 3px #ffffff30}
+.screen::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,#ffffff1f,#ffffff05 38%,#0000 39%);pointer-events:none}
+.screen small{font-size:10px}.screen span{font-size:12px;opacity:.85}.screen strong{font-size:27px}
+
+/* botoes em relevo */
+#device .nav button,#device #buttons button{font-weight:700;font-size:10px;min-height:32px;border-radius:7px;border:1px solid #0009;box-shadow:inset 0 1px 0 #ffffff40,0 3px 0 #0007,0 4px 7px #0004;transition:transform .05s}
+#device .nav button{background:linear-gradient(#ffffff59,#0000000f)}
+#device #buttons button{background:linear-gradient(#2b2f39,#0b0c11)}
+#device #buttons button.on,#device .nav button.on{background:linear-gradient(#0000,#0003),var(--glow);color:#fff!important;box-shadow:inset 0 1px 0 #fff6,0 2px 0 #0007,0 0 14px var(--glow)}
+#device button:active{transform:translateY(2px)}
+
+/* knobs com capa metalica */
+#device .enc div,#fmPanel .enc div{background:conic-gradient(from 20deg,#20232b,#5b606d,#1b1d24,#4a4f5b,#14161c,#545967,#20232b);border:1px solid #000;
+ box-shadow:0 0 0 3px #00000024,0 6px 9px #0007,inset 0 1px 1px #fff5}
+#device .enc div::before,#fmPanel .enc div::before{content:"";position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#6a6f7c,#23262f 45%,#0c0d12);box-shadow:inset 0 1px 1px #fff4,0 1px 3px #000a}
+#device .enc div::after,#fmPanel .enc div::after{background:#fff;box-shadow:0 0 5px #fffa;z-index:1}
+#device .enc div{width:44px;height:44px}#device .enc div::after{left:20.5px;top:4px;height:13px;transform-origin:50% 17px}
+#device .enc span{font-size:9px;font-weight:700;opacity:.75}#device .enc em{font-size:10.5px}
+
+/* rodas com frisos */
+.wheel{width:36px;height:120px;border:2px solid #000;background:linear-gradient(#000 0,#0000 35%,#ffffff2b 50%,#0000 65%,#000),repeating-linear-gradient(#2c303a 0 3px,#07080c 3px 6px);box-shadow:0 3px 8px #0008,inset 0 0 8px #000}
+
+/* pads de borracha com luz */
+.pad>button{min-height:58px;font-size:11px;font-weight:700;border-radius:9px!important;border:1px solid #0006;
+ background:linear-gradient(160deg,#ffffff73,#00000014 70%);box-shadow:inset 0 -6px 0 var(--led,var(--line)),inset 0 1px 0 #fff9,0 3px 0 #0006,0 5px 9px #0004}
+#device:is(.dark,.smk25) .pad>button{background:linear-gradient(160deg,#4a4f5b,#1a1c23 70%);box-shadow:inset 0 -6px 0 var(--led,var(--line)),inset 0 1px 0 #fff3,0 3px 0 #000a,0 5px 9px #0006}
+.pad>button small{font-size:9px;font-weight:600}
+#device .pad>button.on{background:linear-gradient(160deg,#ffffff38,#0000 55%),var(--led,var(--glow));box-shadow:inset 0 1px 0 #fff7,0 2px 0 #0007,0 0 18px var(--led,var(--glow))}
+#faders label{font-size:9px;font-weight:700}
+#faders input{height:118px;width:26px;filter:drop-shadow(0 2px 2px #0008)}
+
+/* teclas */
+#keys{height:clamp(120px,18vw,176px);border-top:4px solid var(--glow);border-radius:0 0 8px 8px;background:#07080c;box-shadow:0 5px 10px #0006}
+#keys .w{background:linear-gradient(90deg,#0000001a,#0000 14%,#0000 86%,#00000014),linear-gradient(#cfcbc2 0,#f4f2ec 9%,#fff 88%,#e3dfd6 93%,#f8f6f1);border:1px solid #101218;border-top:0;box-shadow:inset 0 -5px 0 #0000001f;border-radius:0 0 7px 7px!important}
+#keys .b{background:linear-gradient(90deg,#000 0,#2b2e38 22%,#14161d 78%,#000);box-shadow:inset 0 -8px 0 #000,inset 0 -10px 0 #ffffff2e,3px 4px 6px #0007;border-radius:0 0 5px 5px!important}
+#keys button.on{background:linear-gradient(#0003,#0000 30%),var(--glow);box-shadow:inset 0 -3px 0 #0005,0 0 14px var(--glow)}
+
+/* FM-1 */
+#fmPanel{border-radius:30px;padding:22px;border:1px solid #ffffff2e;background:linear-gradient(180deg,#ffffff1f,#ffffff00 12%,#0000 80%,#0005),repeating-linear-gradient(90deg,#ffffff08 0 1px,#0000 1px 3px),linear-gradient(#41444c,#292b32);box-shadow:inset 0 1px 0 #fff4,0 5px 0 #000a,0 30px 70px #000b}
+#fmScreen{border:10px solid #07080b;box-shadow:0 0 0 2px #5a5e69,0 8px 20px #000a}
+#fmPanel button{background:linear-gradient(#2c2f37,#0d0e12);border:1px solid #000;box-shadow:inset 0 1px 0 #ffffff38,0 3px 0 #0009,0 5px 8px #0005}
+#fmPanel button:active{transform:translateY(2px)}
+#fmPanel button.on{background:linear-gradient(#ffffff2e,#0000),var(--glow);box-shadow:inset 0 1px 0 #fff6,0 0 14px var(--glow)}
+#fmButtons,#fmKeys{box-shadow:inset 0 2px 8px #000a,0 1px 0 #ffffff24}
+#fmPanel #fmKeys button{background:linear-gradient(90deg,#0006,#0000 25%,#0000 75%,#0006),linear-gradient(#3a3e48,#111217 70%,#1d1f26)}
+#fmPanel #fmKeys button.on{background:linear-gradient(#ffffff38,#0000),var(--glow)}
+#fmPanel #fmKeys .w.now{background:#eee}
+.enc{font-size:11px}
+
+/* banco de timbres */
+#bank{margin-top:26px;border:1px solid var(--graphite);border-radius:16px;padding:14px 16px 18px;background:#0b0d1299}
+#bank h3{font:500 28px 'Cormorant Garamond',Georgia,serif;margin:0}
+#bankHint{margin:2px 0 10px;font-size:13px;opacity:.7}
+#find{font:inherit;color:var(--ivory);background:var(--obsidian);border:1px solid var(--graphite);border-radius:99px;padding:8px 18px;width:min(100%,320px)}
+#cats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
+#cats button{font-size:12px;padding:5px 13px}#cats button.on{background:var(--glow);border-color:var(--glow)}
+#tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:330px;overflow-y:auto;padding:2px}
+#tlist button{border-radius:10px;text-align:left;padding:8px 12px;line-height:1.3;background:linear-gradient(160deg,#1b2436,#10141f)}
+#tlist b{display:block;font:600 13px 'Space Grotesk',sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tlist small{display:block;font-size:11px;opacity:.6}
+#tlist button.on{border-color:var(--glow);box-shadow:0 0 12px var(--glow)}
+#tlist p{grid-column:1/-1;opacity:.6}
+footer details{text-align:left;margin-bottom:14px}footer a{color:inherit}
+
+@media(max-width:860px){
+ #studio{width:auto;margin-left:auto}
+ #device{padding:12px 10px}
+ #device .enc div{width:40px;height:40px}#device .enc div::after{left:18.5px;transform-origin:50% 15px;height:11px}
+}
+@media(max-width:500px){.pad>button{font-size:9.5px}#fmPanel{padding:10px}#fmScreen{border-width:5px}}
+
+#ecos .pad>button{font-size:10px;padding-left:3px;padding-right:1px}.pad>button{overflow-wrap:anywhere}
+@media(min-width:861px){
+ #device.smk25{grid-template-areas:"wheels screen buttons pads" "wheels nav knobs pads" "legend legend legend legend" "keys keys keys keys";grid-template-rows:auto 1fr auto auto}
+ #device.smk25 .nav{align-content:end}
+}
+#buttons{grid-template-columns:repeat(4,minmax(0,1fr))}#faders{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:500px){#device #buttons button{font-size:8px;padding:4px 0;letter-spacing:0;min-width:0}#faders label{font-size:8px;overflow-wrap:anywhere}}
+#badge{align-self:flex-start;height:max-content}
