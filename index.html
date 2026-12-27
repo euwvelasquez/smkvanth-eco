@@ -28,9 +28,10 @@
  <section id="studio" aria-label="Teclado">
   <h2>O instrumento</h2>
   <p>Em cima, o <strong>Ataque</strong>. Embaixo, o <strong>Eco</strong> que responde a ele.</p>
+  <p id="pc">Teclado do computador: <b>Z a M</b> e <b>Q a P</b> tocam. <b>Shift + 1 a 7</b> toca o acorde de cada grau. <b>Espaço</b> é o pedal.</p>
   <div class="bar">
    <label>Meu teclado <select id="model"></select></label>
-   <div id="banks" role="group" aria-label="Banco de pads"><button data-bank="0">Banco 1: pads 1 a 8</button><button data-bank="1">Banco 2: pads 9 a 16</button></div>
+   <div id="banks" role="group" aria-label="Banco de pads"><button data-bank="0">Banco 1: pads 1 a 8</button><button data-bank="1">Banco 2: Synth FM</button></div>
   </div>
   <div id="device">
    <div class="wheels">
@@ -38,22 +39,53 @@
     <div><small>MOD</small><div class="wheel" id="mod" role="slider" tabindex="0" aria-label="Mod: Metamorfose" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
     <b id="badge"></b>
    </div>
-   <div class="screen" aria-live="polite"><small>SMKVANTH</small><strong id="sName"></strong><span id="sInfo"></span><span id="sEco"></span><span id="sChord"></span><span id="sParam"></span></div>
+   <div class="screen" aria-live="polite"><small id="sTitle">SMKVANTH</small><strong id="sName"></strong><span id="sInfo"></span><span id="sEco"></span><span id="sChord"></span><span id="sParam"></span></div>
    <div class="nav">
     <button id="kbank">KNOB BANK</button><button id="fbank">FADER BANK</button>
-    <button id="prev" aria-label="Pad anterior">&lt;</button><button id="next" aria-label="Próximo pad">&gt;</button>
+    <button id="prev" aria-label="Voltar">&lt;</button><button id="next" aria-label="Avançar">&gt;</button>
     <button id="octDown">OCTAVE −</button><button id="octUp">OCTAVE +</button>
    </div>
    <div id="knobs"></div>
-   <div id="pads" role="group" aria-label="Pads de Ataque"></div>
+   <div id="pads" role="group" aria-label="Pads"></div>
    <div id="ecos" role="group" aria-label="Pads de Eco"></div>
    <div id="faders"></div>
    <div id="buttons"></div>
+   <div id="legend" aria-hidden="true"></div>
    <div id="keys"></div>
   </div>
+  <div id="colors" role="group" aria-label="Cor da luz do pad"><span>Luz do pad <b id="padNum">1</b>:</span></div>
+  <div class="memory"><div><i id="memBar"></i></div><p id="memText"></p></div>
+  <div class="sound">
+   <label for="preset">Ataque deste pad</label>
+   <select id="preset"></select>
+   <label class="file" tabindex="0">Carregar .sf2<input type="file" id="file" accept=".sf2" hidden></label>
+   <p id="msg" role="status">Você também pode arrastar um .sf2 para cima de um pad. O arquivo não sai do seu computador. Use apenas sons que você tenha o direito de usar.</p>
+  </div>
+  <details id="help37"><summary>Como usar o SMK-37</summary>
+   <ul>
+    <li><b>Botões:</b> um clique liga e mostra a função de cada knob. Outro clique desliga.</li>
+    <li><b>ARP e NOTE REPEAT:</b> modo, andamento, divisão, swing, duração e Latch.</li>
+    <li><b>SCALE:</b> tônica e escala. <b>CHORD:</b> qualidade e tipo do acorde; "Campo" segue o tom escolhido acima.</li>
+    <li><b>PATCH:</b> K1 ataques, K2 SF2, K3 Synth FM, K4 eco, K8 salva. <b>PARA:</b> ajusta os pads de Synth FM.</li>
+    <li><b>FX:</b> filtro, distorção, reverb e delay de cada pad.</li>
+    <li><b>SEQ:</b> os 16 pads viram passos. No modo Key, clique no passo e toque as notas. No modo Drum, clique na trilha duas vezes para editar. <b>&gt;</b> pede para apagar; confirme no Dó mais agudo.</li>
+    <li><b>GLOBE:</b> memórias, canais, curvas de toque e pedal. K8 e depois <b>&gt;</b> restaura tudo.</li>
+    <li><b>KNOB BANK</b> e <b>FADER BANK</b> mostram a segunda leva de controles.</li>
+   </ul>
+  </details>
+  <details id="help25"><summary>Como usar o SMK-25</summary>
+   <ul>
+    <li><b>ARP</b> e <b>SC/CH:</b> um clique liga e desliga. <b>Segure</b> o botão (ou Shift + clique) para ajustar pelas teclas, conforme as legendas.</li>
+    <li>Com o <b>ARP</b> ligado, os knobs viram Mode, Oct, Latch, Gate, Swing, Tempo, Rate e Transpose.</li>
+    <li><b>PAD-B:</b> troca os pads entre Ataque e Eco. <b>KNOB-B:</b> segunda leva de knobs.</li>
+    <li><b>REC</b> grava o que você toca, <b>PLAY</b> repete em ciclo, <b>STOP</b> para.</li>
+    <li><b>BT</b> só funciona no aparelho físico. Shift + OCT volta à oitava original.</li>
+   </ul>
+  </details>
   <div id="fm1" hidden>
+   <div id="fmPick" role="group" aria-label="O que as teclas brancas fazem"><button class="on" data-pick="0">Teclas tocam</button><button data-pick="1">Teclas trocam de timbre</button></div>
    <div id="fmPanel">
-    <div class="fmleft"><div id="fmLeft"></div><div class="fmoct"><button id="fmDown">OCT−</button><button id="fmUp">OCT+</button></div></div>
+    <div class="fmleft"><div id="fmLeft"></div><div class="fmoct"><button id="fmDown">OCT−<small>oitava abaixo</small></button><button id="fmUp">OCT+<small>oitava acima</small></button></div></div>
     <canvas id="fmScreen" width="240" height="240" aria-label="Tela do FM-1"></canvas>
     <div class="fmright"><div id="fmKnobs"></div><div id="fmButtons"></div></div>
     <div id="fmKeys"></div>
@@ -69,31 +101,12 @@
      <li><b>Na tela inicial</b>, os quatro KNOBs são um atalho nosso para filtro e reverb.</li>
      <li><b>ARP e SEQ:</b> para desligar, aperte o botão de novo já na tela dele.</li>
      <li><b>SAVE:</b> segure para gravar o som neste navegador. <b>HOME:</b> volta à tela inicial.</li>
+     <li><b>Teclas brancas:</b> use a chave acima para tocar ou para trocar de timbre.</li>
      <li><b>OCT:</b> Shift + clique volta a zero.</li>
     </ul>
     <p>As funções seguem o manual do FM-1. O motor de som e os timbres são nossos, então não soam idênticos ao aparelho. Os 16 primeiros sons vêm prontos; os demais começam em branco.</p>
    </details>
   </div>
-  <div id="colors" role="group" aria-label="Cor da luz do pad"><span>Luz do pad <b id="padNum">1</b>:</span></div>
-  <div class="memory"><div><i id="memBar"></i></div><p id="memText"></p></div>
-  <div class="sound">
-   <label for="preset">Ataque deste pad</label>
-   <select id="preset"></select>
-   <label class="file" tabindex="0">Carregar .sf2<input type="file" id="file" accept=".sf2" hidden></label>
-   <p id="msg" role="status">Você também pode arrastar um .sf2 para cima de um pad. O arquivo não sai do seu computador. Use apenas sons que você tenha o direito de usar.</p>
-  </div>
-  <details><summary>Como mexer neste teclado</summary>
-   <ul>
-    <li><b>Pads:</b> em cima você escolhe o Ataque; embaixo, o Eco dele. O × esvazia o pad.</li>
-    <li><b>Knobs:</b> arraste para cima ou para baixo, ou use a rolagem do mouse.</li>
-    <li><b>MOD:</b> é a Metamorfose, do acústico ao sintético.</li>
-    <li><b>CHORD:</b> uma tecla toca o acorde do grau. <b>SCALE:</b> as notas ficam dentro do tom.</li>
-    <li><b>ARP</b> e <b>NOTE REPEAT:</b> repetem o que você segura.</li>
-    <li><b>SEQ REC</b> grava, <b>SEQ PLAY</b> repete em ciclo, <b>SEQ</b> apaga.</li>
-    <li><b>FX:</b> liga e desliga a sala. <b>PATCH:</b> restaura o pad.</li>
-    <li><b>GLOBE, BT e PARA</b> só farão sentido no teclado físico.</li>
-   </ul>
-  </details>
  </section>
  <section>
   <h2>Onde estamos</h2>

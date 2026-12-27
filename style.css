@@ -129,3 +129,47 @@ details{border:1px solid var(--graphite);border-radius:12px;padding:10px 16px}de
  #fmButtons{margin-top:12px;gap:4px;padding:6px}.fmoct button{width:56px}.enc div{width:38px;height:38px}.enc div::after{left:17.5px;transform-origin:50% 15px;height:9px}
 }
 @media(max-width:500px){#fmKeys span{font-size:6px}}
+
+/* legendas, encoders dos SMK e variacao SMK-25 */
+#pc{font-size:13px;opacity:.75}
+.enc em{display:block;font:600 10px/1.2 'Space Grotesk',sans-serif;font-style:normal;text-transform:none;letter-spacing:0;margin-top:5px;min-height:24px;color:var(--glow);filter:brightness(1.8)}
+#knobs{grid-template-columns:repeat(8,minmax(0,1fr))}
+#device .enc div{width:38px;height:38px}#device .enc div::after{left:17.5px;transform-origin:50% 15px;height:11px}
+#device .enc span{font-size:8px;opacity:.7;margin-bottom:3px}#device .enc em{color:var(--ink);filter:none}
+#legend{display:none}
+#buttons button.hold{animation:fmblink .5s steps(2) infinite}
+.pad>button.step{background:var(--led)!important;color:#fff!important}.pad>button.now{outline:3px solid var(--ink)}
+#device.smk25{--body:#232529;--ink:#E5E1D9;--line:#44474f;grid-template-columns:76px 92px minmax(0,1fr) minmax(0,1fr);
+ grid-template-areas:"wheels screen buttons pads" "nav knobs knobs pads" "legend legend legend legend" "keys keys keys keys"}
+#device.smk25 :is(#ecos,#faders,#kbank,#fbank,#prev,#next){display:none}
+#device.smk25 .screen{min-height:0;align-self:start;text-align:center;padding:8px 4px}
+#device.smk25 .screen :is(strong,#sInfo,#sEco,#sChord,small){display:none}
+#device.smk25 .screen #sParam{font:700 30px 'Space Grotesk',monospace;color:#8fe3ff;opacity:1}
+#device.smk25 .nav{grid-template-columns:1fr;align-content:start}
+#device.smk25 #buttons{grid-template-columns:repeat(4,1fr);align-self:start}
+#device.smk25 #knobs{grid-template-columns:repeat(4,1fr)}
+#device.smk25 #pads{grid-template-columns:repeat(4,1fr);align-content:start}
+#device.smk25 #pads .pad>button{aspect-ratio:1}
+#device.smk25 #legend{grid-area:legend;display:grid;grid-template-columns:repeat(25,minmax(0,1fr));font:600 clamp(5px,.9vw,8px)/1.6 'Space Grotesk',sans-serif;text-align:center;white-space:nowrap}
+#device.smk25 #legend span{overflow:hidden}
+/* FM-1 */
+#fmPick{display:flex;justify-content:center;gap:6px;margin-bottom:10px}#fmPick button{font-size:12px;padding:5px 12px}#fmPick button.on{background:var(--glow);border-color:var(--glow)}
+#fmScreen{border-radius:22px;background:#08090c}
+#fmPanel{grid-template-columns:200px minmax(0,270px) minmax(0,1fr)}
+#fmPanel .enc em{color:#cfeee9;filter:none}
+#fmPanel button small{display:block;font:600 9px/1.2 'Space Grotesk',sans-serif;opacity:.75;margin-top:2px}
+#fmButtons button{min-height:50px}.fmoct button{height:44px}
+#fmKeys{height:clamp(190px,30vw,270px)}
+#fmPanel #fmKeys .b{height:32%}#fmPanel #fmKeys .w{top:40%;height:57%;justify-content:flex-end;padding-bottom:6px}
+#fmKeys .w i{display:none}
+#fmKeys .w span.name{writing-mode:vertical-rl;transform:rotate(180deg);flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-size:clamp(7px,1.4vw,11px);white-space:nowrap;overflow:hidden;padding-top:4px}
+#fmPanel #fmKeys button.cur{box-shadow:0 0 0 2px var(--glow)}
+#fmPanel #fmKeys .w.step span:last-child{color:#f2c14e}
+#fmPanel #fmKeys .w.now{background:#eee;color:#111}
+@media(max-width:860px){
+ #device{grid-template-areas:"wheels screen" "nav nav" "knobs knobs" "pads pads" "ecos ecos" "faders buttons" "legend legend" "keys keys"}
+ #knobs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #device.smk25{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"wheels screen" "nav buttons" "knobs knobs" "pads pads" "legend legend" "keys keys"}
+ #device.smk25 .nav{grid-template-columns:1fr 1fr}
+ #fmPanel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
