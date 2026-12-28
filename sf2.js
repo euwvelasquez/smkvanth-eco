@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // © 2026 William Velásquez / VANTH. Leitor de SoundFont do SMKVANTH.
 function parseSF2(buf) {
   const d = new DataView(buf), c = {};

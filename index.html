@@ -8,9 +8,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><span class="mark">SMKVANTH</span><button id="connect">Conectar teclado</button></header>
+<header><a class="mark" href="#inicio">SMKVANTH</a><nav aria-label="Menu"><a href="#inicio">Início</a><a href="#instalar">Instalar</a><a href="#timbres">Timbres</a><a href="#controlador">Controlador</a><a href="#midi">Midi Suite</a><a href="#manual">Manual</a><a href="#feedback">Feedback</a><a href="#sobre">Sobre</a></nav><button id="connect">Conectar teclado</button></header>
 <p id="status" role="status">Toque nas teclas ou conecte o seu teclado.</p>
 <main>
+<div class="page" id="pg-inicio">
  <h1>Ataque <em>e Eco</em></h1>
  <p class="lead">O primeiro instante é real. O que permanece, você transforma.</p>
  <div id="tune">
@@ -55,12 +56,113 @@
   </div>
   <div id="colors" role="group" aria-label="Cor da luz do pad"><span>Luz do pad <b id="padNum">1</b>:</span></div>
   <div class="memory"><div><i id="memBar"></i></div><p id="memText"></p></div>
+  <p class="go"><a href="#timbres">Abrir a biblioteca de timbres</a> · <a href="#manual">Como usar</a></p>
   <div class="sound">
    <label for="preset">Ataque deste pad</label>
    <select id="preset"></select>
    <label class="file" tabindex="0">Carregar .sf2<input type="file" id="file" accept=".sf2" hidden></label>
    <p id="msg" role="status">Você também pode arrastar um .sf2 para cima de um pad. O arquivo não sai do seu computador. Use apenas sons que você tenha o direito de usar.</p>
   </div>
+  <div id="fm1" hidden>
+   <div id="fmPick" role="group" aria-label="O que as teclas brancas fazem"><button class="on" data-pick="0">Teclas tocam</button><button data-pick="1">Teclas trocam de timbre</button></div>
+   <div id="fmPanel">
+    <div class="fmleft"><div id="fmLeft"></div><div class="fmoct"><button id="fmDown">OCT−<small>oitava abaixo</small></button><button id="fmUp">OCT+<small>oitava acima</small></button></div></div>
+    <canvas id="fmScreen" width="240" height="240" aria-label="Tela do FM-1"></canvas>
+    <div class="fmright"><div id="fmKnobs"></div><div id="fmButtons"></div></div>
+    <div id="fmKeys"></div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <h2>Onde estamos</h2>
+  <p>Isto é uma prévia que toca no navegador. <strong>Ainda não existe firmware para instalar no teclado.</strong></p>
+  <ol class="road"><li>Som e identidade no navegador <small>agora</small></li><li>Backup e estudo do teclado</li><li>Primeiro firmware de teste</li><li>Ataque e Eco nos pads</li></ol>
+ </section>
+</div>
+
+<div class="page" id="pg-instalar" hidden>
+ <h2>Instalar no teclado</h2>
+ <p><strong>Ainda não existe firmware SMKVANTH.</strong> Hoje o SMKVANTH toca aqui no navegador, com o seu teclado ligado por USB como controlador.</p>
+ <div class="card">
+  <h3>Estes timbres no teclado, sem o computador</h3>
+  <p>A biblioteca vem do <strong>Stage 37</strong>, firmware livre de William Teclado, que tem instalador próprio. É um projeto separado: instale seguindo as instruções de lá. Instalar firmware altera o teclado e é por sua conta e risco.</p>
+  <p><a class="btn" href="https://williamteclado.github.io/stage37/#instalar" target="_blank" rel="noopener">Abrir o instalador do Stage 37</a></p>
+ </div>
+ <div class="card">
+  <h3>Antes de gravar qualquer firmware</h3>
+  <ol><li>Faça um backup do teclado e guarde o arquivo fora dele.</li><li>Tenha o firmware de fábrica da M-VAVE à mão, para poder voltar.</li><li>Use um cabo USB de dados e não desligue no meio.</li><li>Não use as opções de restaurar ou gravar sem saber o que elas fazem.</li></ol>
+ </div>
+</div>
+
+<div class="page wide" id="pg-timbres" hidden>
+ <h2>Biblioteca</h2>
+ <p>Clique numa categoria e depois num timbre para tocá-lo nas teclas. “Pôr no pad” coloca o timbre no pad marcado.</p>
+ <div class="memory"><div><i></i></div><p></p></div>
+ <div id="mypads" role="group" aria-label="Seus pads"></div>
+ <div id="cats" role="group" aria-label="Categorias"></div>
+ <input type="search" id="find" placeholder="Buscar em todos os timbres" aria-label="Buscar timbre">
+ <p id="bankHint" role="status"></p>
+ <div id="tlist"></div>
+ <h2>Trazer timbres de fora</h2>
+ <p>DX7, SoundFont ou uma nota gravada por você. Use apenas sons que você tenha o direito de usar. Os arquivos não saem do seu computador.</p>
+ <div class="imports">
+  <div class="card"><h3>DX7 (.syx)</h3><p>Bancos de 32 timbres. Cada um ocupa menos de 1 KB.</p><label class="file" tabindex="0">Escolher arquivo<input type="file" id="f_syx" accept=".syx" hidden></label></div>
+  <div class="card"><h3>SoundFont (.sf2)</h3><p>O timbre é reduzido para caber no teclado.</p><label class="file" tabindex="0">Escolher arquivo<input type="file" id="f_sf2" accept=".sf2" hidden></label>
+   <div id="sf2box" hidden><select id="sf2lista" aria-label="Timbre do SF2"></select>
+    <label>Tamanho: <b id="sf2kbt">120 KB</b><input type="range" id="sf2kb" min="20" max="330" step="5" value="120"></label>
+    <label>Fim do som <select id="sf2fim"><option value="0">Como no SF2</option><option value="0.06">Médio</option><option value="0.025">Curto</option></select></label>
+    <button id="sf2conv">Converter</button></div></div>
+  <div class="card"><h3>Áudio (.wav, .mp3)</h3><p>Uma nota gravada vira um timbre.</p>
+   <label>Tamanho: <b id="aukbt">40 KB</b><input type="range" id="aukb" min="10" max="150" value="40"></label>
+   <label>Fim do som <select id="aufim"><option value="0">Normal</option><option value="0.06">Médio</option><option value="0.025">Curto</option></select></label>
+   <label class="file" tabindex="0">Escolher arquivo<input type="file" id="f_au" accept="audio/*,.wav,.mp3,.flac,.ogg" hidden></label></div>
+ </div>
+ <div id="dock"><div><b id="dockName"></b><button id="dockBack" hidden>Voltar ao pad</button></div><div id="mini"></div></div>
+</div>
+
+<div class="page wide" id="pg-controlador" hidden>
+ <h2>Controlador</h2>
+ <p id="ctlDevice">Nenhum teclado conectado.</p>
+ <p><button id="ctlConnect">Conectar teclado</button></p>
+ <div class="card"><h3>Toque e pedal</h3>
+  <div class="form">
+   <label>Curva das teclas <select id="s_kCurve"></select></label>
+   <label>Curva dos pads <select id="s_pCurve"></select></label>
+   <label>Canal MIDI dos pads <select id="s_padCh"></select></label>
+   <label>Pedal <select id="s_pedalFn"><option value="0">Sustain</option><option value="1">Expressão</option></select></label>
+  </div>
+ </div>
+ <div class="card"><h3>Knobs e faders</h3>
+  <p>Mexa os knobs do teclado na ordem K1 a K8 e depois os faders F1 a F4. O site aprende cada um.</p>
+  <ul id="ccList"></ul>
+  <button id="ccClear">Aprender de novo</button>
+ </div>
+ <p class="muted">Estes ajustes valem para o site. Nada é gravado no teclado.</p>
+</div>
+
+<div class="page wide" id="pg-midi" hidden>
+ <h2>Midi Suite</h2>
+ <div class="card"><h3>Gravador</h3>
+  <p>Grava o que você toca na tela, no computador ou no teclado MIDI, e salva um arquivo .mid para abrir no seu programa de música.</p>
+  <p><button id="recBtn">Gravar</button> <button id="recPlay" disabled>Ouvir</button> <button id="recSave" disabled>Baixar .mid</button> <button id="allOff">Parar todo o som</button></p>
+  <p id="recInfo" role="status">Nada gravado.</p>
+ </div>
+ <div class="card"><h3>Monitor MIDI</h3>
+  <p><button id="monPause">Pausar</button> <button id="monClear">Limpar</button></p>
+  <ol id="monitor" aria-label="Mensagens recebidas"></ol>
+  <p class="muted" id="monEmpty">Conecte o teclado e toque: as mensagens aparecem aqui.</p>
+ </div>
+</div>
+
+<div class="page" id="pg-manual" hidden>
+ <h2>Manual</h2>
+ <div class="card"><h3>Começar</h3><ul>
+  <li><b>Teclado do computador:</b> Z a M e Q a P tocam. Shift + 1 a 7 toca o acorde de cada grau. Espaço é o pedal.</li>
+  <li><b>Teclado MIDI:</b> clique em “Conectar teclado” e permita o MIDI no Chrome ou Edge.</li>
+  <li><b>Timbres:</b> na página Timbres, clique para ouvir e use “Pôr no pad”.</li>
+  <li><b>Eco:</b> escolha um dos 8 pads de Eco. Metamorfose (roda MOD) leva do ataque real ao som sintetizado. Nos timbres da biblioteca, o Eco é somado ao som.</li>
+  <li><b>Armazenamento:</b> a barra conta os timbres da biblioteca, os FM e as amostras SF2 dos pads. A referência é o espaço de timbres do firmware Stage 37: 334 KB no SMK-37 e 326 KB no FM-1.</li>
+ </ul></div>
   <details id="help37"><summary>Como usar o SMK-37</summary>
    <ul>
     <li><b>Botões:</b> um clique liga e mostra a função de cada knob. Outro clique desliga.</li>
@@ -82,15 +184,7 @@
     <li><b>BT</b> só funciona no aparelho físico. Shift + OCT volta à oitava original.</li>
    </ul>
   </details>
-  <div id="fm1" hidden>
-   <div id="fmPick" role="group" aria-label="O que as teclas brancas fazem"><button class="on" data-pick="0">Teclas tocam</button><button data-pick="1">Teclas trocam de timbre</button></div>
-   <div id="fmPanel">
-    <div class="fmleft"><div id="fmLeft"></div><div class="fmoct"><button id="fmDown">OCT−<small>oitava abaixo</small></button><button id="fmUp">OCT+<small>oitava acima</small></button></div></div>
-    <canvas id="fmScreen" width="240" height="240" aria-label="Tela do FM-1"></canvas>
-    <div class="fmright"><div id="fmKnobs"></div><div id="fmButtons"></div></div>
-    <div id="fmKeys"></div>
-   </div>
-   <details><summary>Como usar o FM-1</summary>
+<details><summary>Como usar o FM-1</summary>
     <ul>
      <li><b>Knobs:</b> arraste para cima ou para baixo, ou use a rolagem. A base da tela mostra o que cada KNOB faz agora.</li>
      <li><b>PRESETS</b> troca o som (001 a 128), <b>ALGORITHM</b> escolhe 1 dos 32 algoritmos (com Shift, transpõe).</li>
@@ -106,25 +200,41 @@
     </ul>
     <p>As funções seguem o manual do FM-1. De 001 a 128 estão os timbres de fábrica publicados pela M-VAVE; de 129 a 144, os sons VANTH. O motor de som é nosso, então pode haver diferença em relação ao aparelho.</p>
    </details>
-  </div>
-  <div id="bank">
-   <h3>Banco de timbres</h3>
-   <p id="bankHint"></p>
-   <input type="search" id="find" placeholder="Buscar timbre" aria-label="Buscar timbre">
-   <div id="cats" role="group" aria-label="Categorias"></div>
-   <div id="tlist"></div>
-  </div>
- </section>
- <section>
-  <h2>Onde estamos</h2>
-  <p>Isto é uma prévia que toca no navegador. <strong>Ainda não existe firmware para instalar no teclado.</strong></p>
-  <ol><li>Som e identidade no navegador <small>agora</small></li><li>Backup e estudo do teclado</li><li>Primeiro firmware de teste</li><li>Ataque e Eco nos pads</li></ol>
- </section>
+</div>
+
+<div class="page" id="pg-feedback" hidden>
+ <h2>Feedback</h2>
+ <p>Achou um timbre estranho, um erro ou tem uma ideia? Escreva aqui.</p>
+ <div class="card">
+  <label>Assunto <input type="text" id="fbTitle" maxlength="90"></label>
+  <label>Mensagem <textarea id="fbBody" rows="5"></textarea></label>
+  <p><button id="fbSend">Enviar pelo GitHub</button></p>
+  <p class="muted">Abre uma página do GitHub com o texto preenchido. É preciso ter conta, e o texto fica público.</p>
+  <p>Ou fale no Instagram: <a href="https://instagram.com/williamvanth" target="_blank" rel="noopener">@williamvanth</a></p>
+ </div>
+</div>
+
+<div class="page" id="pg-sobre" hidden>
+ <h2>Sobre</h2>
+ <p><strong>SMKVANTH · Ataque e Eco</strong> é um projeto da VANTH, de William Velásquez: o ataque é real, o eco é sintetizado.</p>
+ <div class="card"><h3>Créditos</h3><ul>
+  <li><b>Stage 37</b> (biblioteca de timbres e motor de som), de <a href="https://github.com/williamteclado/stage37" target="_blank" rel="noopener">William Teclado</a>, GPL-3.0.</li>
+  <li><b>Sintetizador FMini-1 e 200 timbres; órgão OrganVave:</b> Guilherme Ruppert, GPL-3.0. O órgão usa a caixa rotativa do setBfree.</li>
+  <li><b>Piano elétrico Frodhes:</b> Leonardo Mirabal, GPL-3.0.</li>
+  <li><b>Ambiência:</b> reverb do Clouds, de Émilie Gillet, na versão de Matthias Puech, MIT.</li>
+  <li><b>Funções de base do sintetizador:</b> Felucca, de Leo Kuroshita, MIT.</li>
+  <li><b>Piano de cauda:</b> Salamander Grand Piano, de Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, recortado e convertido.</li>
+  <li><b>Piano upright:</b> <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a>, CC0.</li>
+  <li><b>Cordas e demais gravados:</b> <a href="https://www.schristiancollins.com/generaluser" target="_blank" rel="noopener">GeneralUser GS</a>, de S. Christian Collins.</li>
+  <li><b>128 timbres FM de fábrica:</b> publicados pela <a href="https://github.com/m-vave/smk37_open" target="_blank" rel="noopener">M-VAVE</a>, <a href="LICENSE-Apache-2.0.txt">Apache-2.0</a>.</li>
+ </ul></div>
+ <div class="card"><h3>Licença</h3>
+  <p>O código deste site é software livre sob a <a href="LICENSE">GNU GPL versão 3</a>, sem garantia. Os sons seguem as licenças acima.</p>
+  <p>Código-fonte: <a href="https://github.com/euwvelasquez/smkvanth-eco" target="_blank" rel="noopener">site</a> · <a href="fonte-motor.zip" download>motor de som (.zip)</a></p>
+  <p>Os nomes VANTH e SMKVANTH e a identidade visual da marca não são licenciados junto com o código.</p>
+ </div>
+</div>
 </main>
-<footer><details><summary>Créditos dos sons</summary>
-<p>Piano Cauda: <a href="https://sfzinstruments.github.io/pianos/salamander">Salamander Grand Piano</a>, de Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> (recortado e convertido).<br>
-Piano Upright: <a href="https://github.com/sgossner/VCSL">VCSL</a>, CC0.<br>
-Demais gravados: <a href="https://www.schristiancollins.com/generaluser">GeneralUser GS</a>, de S. Christian Collins (reduzidos e convertidos).<br>
-Timbres FM 001 a 128: publicados pela <a href="https://github.com/m-vave/smk37_open">M-VAVE</a>, <a href="LICENSE-Apache-2.0.txt">Apache-2.0</a>.</p></details>© 2026 William Velásquez · VANTH. Todos os direitos reservados.<br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
-<script src="factory.js"></script><script src="sons.js"></script><script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script>
+<footer>© 2026 William Velásquez · VANTH. Código sob <a href="LICENSE">GPL-3.0</a>. Biblioteca e motor de timbres: <a href="#sobre">Stage 37 e outros autores</a>.<br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
+<script src="s37.js"></script><script src="factory.js"></script><script src="sons.js"></script><script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script><script src="timbres.js"></script><script src="paginas.js"></script>
 </body></html>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // © 2026 William Velásquez / VANTH. FM-1 virtual: motor FM de 6 operadores e painel.
 // Funcoes conforme o manual do FM-1; o motor e os sons sao proprios (nao e o firmware do aparelho).
 const FM1 = (() => {

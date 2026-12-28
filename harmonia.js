@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // © 2026 William Velásquez / VANTH. Campo harmônico e nome dos acordes.
 const LETTERS = "CDEFGAB", NATURAL = [0,2,4,5,7,9,11];
 const MODES = {

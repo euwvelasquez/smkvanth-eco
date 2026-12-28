@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // © 2026 William Velásquez / VANTH. Banco de timbres gravados: cada instrumento so e carregado quando usado.
 const SONS = (() => {
   const LIST = [

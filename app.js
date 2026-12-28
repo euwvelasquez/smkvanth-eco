@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // © 2026 William Velásquez / VANTH. SMKVANTH: Ataque e Eco.
 const $ = id => document.getElementById(id);
 const make = (tag, parent, cls = "", text = "") => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
@@ -60,7 +61,8 @@ const seq = {pattern:0, gate:60, swing:50, tempo:120, rate:4};
 const patterns = Array.from({length:8}, emptyPattern), slots = [];
 const FACTORY = JSON.stringify({globe, arp, rep, scale, chordSet, seq});
 
-const fonts = [], sizes = new Map();
+const fonts = [], sizes = new Map(), hooks = {note(){}, midi(){}, panel(){}};
+let audition = "", s37in;
 let ctx, out, bus, fx, conv, roomNow = 0, sel = 0, bank = 0, octave = 0, model = MODELS.pro, bend = 0, pedal = false, access;
 let chords = [], chordTimer = 0;
 let menu = null, holding = null, knobBank = 0, faderBank = 0, padB = 0;
@@ -72,7 +74,7 @@ const isFM = () => model === MODELS.fm1, is25 = () => model === MODELS.smk25, pa
 
 function snapshot() { return JSON.parse(JSON.stringify(pads.map(p => ({...p, sound:p.sound?.startsWith("f:") ? null : p.sound})))); }
 function restorePads(list) {
-  list?.forEach((p, i) => { if (pads[i] && ECHOES[p?.eco] && (p.sound === null || /^(d|fm):\d+$|^g:[a-z-]+$/.test(p.sound))) Object.assign(pads[i], factory(i), p); });
+  list?.forEach((p, i) => { if (pads[i] && ECHOES[p?.eco] && (p.sound === null || /^(d|fm):\d+$|^g:[a-z-]+$|^s:.+$/.test(p.sound))) Object.assign(pads[i], factory(i), p); });
 }
 function store() {
   slots[globe.slot] = snapshot();
@@ -82,7 +84,7 @@ function store() {
 // --- som ---
 function audio() {
   if (!ctx) {
-    ctx = new AudioContext();
+    ctx = new AudioContext({sampleRate:44100});   // o motor de timbres trabalha em 44,1 kHz
     const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
     out = ctx.createGain(); out.connect(comp);
     // cadeia: distorcao (seco/molhado) > filtro > saida, delay e sala
@@ -97,6 +99,7 @@ function audio() {
       const gain = ctx.createGain(), send = ctx.createGain(); gain.connect(input); gain.connect(send).connect(conv);
       return {gain, send, v, r};
     });
+    s37in = ctx.createGain(); s37in.connect(bus[0].gain);
     levels();
   }
   ctx.resume();
@@ -147,9 +150,11 @@ function sample(p, key, vel) {
   const [kind, a, b] = p.sound.split(":");
   try { return kind === "d" ? demo(+a, key) : fonts[a].find(+b, key, vel); } catch (e) { return null; }
 }
-function soundName(p) {
-  if (!p.sound) return "vazio";
-  const [kind, a, b] = p.sound.split(":");
+const soundName = p => nameOf(p.sound);
+function nameOf(sound) {
+  if (!sound) return "vazio";
+  if (sound.startsWith("s:")) return sound.slice(sound.indexOf("/") + 1);
+  const [kind, a, b] = sound.split(":");
   return kind === "d" ? ATTACKS[a].name : kind === "fm" ? FM1.voiceName(+a) : kind === "g" ? SONS.info(a)?.name || a : fonts[a].names[b];
 }
 const fmEdit = p => ({...(p.fm.alg !== undefined && {alg:p.fm.alg}), ...(p.fm.fb !== undefined && {fb:p.fm.fb}), ...(p.fm.mono !== undefined && {mono:p.fm.mono})});
@@ -160,21 +165,22 @@ function useFM(p) {
 }
 function noteOn(key, vel = 100) {
   audio(); release(key, true);
-  const p = pads[sel], e = ECHOES[p.eco];
-  if (!p.sound) { $("msg").textContent = "Este pad está vazio. Escolha um ataque abaixo."; return; }
+  const p = pads[sel], sound = audition || p.sound;
+  if (!sound) { $("msg").textContent = "Este pad está vazio. Escolha um ataque abaixo."; return; }
   if (!still.matches) { rings.push({born:performance.now(), life:p.time * 700 + 500, key, vel}); if (rings.length > 40) rings.shift(); animate(); }
-  if (p.sound.startsWith("fm:")) {
-    useFM(p); const n = key + Math.round(bend / 100); FM1.note(n, vel, true);
-    voices.set(key, {tuned:[], stop() { FM1.note(n, 0, false); }}); return;
+  if (sound.startsWith("s:")) return noteLib(sound, key, vel);
+  if (sound.startsWith("fm:")) {
+    useFM(audition ? {sound, fm:{}} : p); const n = key + Math.round(bend / 100); FM1.note(n, vel, true);
+    voices.set(key, {tuned:[], stop() { FM1.note(n, 0, false); }}); hooks.note(true, key, vel); return;
   }
-  const grav = p.sound.startsWith("g:") ? p.sound.slice(2) : "";
+  const grav = sound.startsWith("g:") ? sound.slice(2) : "";
   if (grav && !SONS.loaded(grav)) {   // primeira vez: carrega o arquivo e toca se a tecla seguir apertada
     const wait = {tuned:[], stop() {}}; voices.set(key, wait); say("Carregando…");
     SONS.load(grav).then(() => { say(""); if (voices.get(key) === wait) { voices.delete(key); noteOn(key, vel); } },
       e => { voices.delete(key); $("msg").textContent = "Não carreguei o timbre: " + e.message; });
     return;
   }
-  const parts = grav ? SONS.zones(grav, key) : [sample(p, key, vel)].filter(Boolean);
+  const parts = grav ? SONS.zones(grav, key) : [sample({sound}, key, vel)].filter(Boolean);
   if (!parts.length) { $("msg").textContent = "Este som não tem essa nota. Escolha outro."; return; }
   if (voices.size >= 24) release(voices.keys().next().value, true);
   const t = ctx.currentTime, a = p.attack / 1000, fade = .25, freq = 440 * 2 ** ((key - 69) / 12);
@@ -203,24 +209,58 @@ function noteOn(key, vel = 100) {
     }
     last.connect(real); tuned.push(src);
   }
-  if (p.mix > 0) {
+  if (!audition && p.mix > 0) {
     real.gain.setValueAtTime(1, t + a); real.gain.linearRampToValueAtTime(1 - p.mix, t + a + fade);
-    const B = chain(1), car = ctx.createOscillator(), mod = ctx.createOscillator(), depth = ctx.createGain(), echo = ctx.createGain();
-    car.frequency.value = freq; mod.frequency.value = freq * e.ratio; depth.gain.value = e.index * mod.frequency.value;
-    depth.gain.setTargetAtTime(depth.gain.value * .3, t + a, p.time / 2); mod.connect(depth).connect(car.frequency);
-    echo.gain.setValueAtTime(0, t); echo.gain.setValueAtTime(0, t + a * .5); echo.gain.linearRampToValueAtTime(p.mix * .45, t + a + fade);
-    echo.gain.setTargetAtTime(0, t + a + fade, p.time); car.connect(echo).connect(B);
-    tuned.push(car, mod); chains.push(B);
+    const B = chain(1);
+    tuned.push(...echoOsc(p, freq, t, a, fade, B)); chains.push(B);
   }
   tuned.forEach(x => { x.detune.value = bend; x.start(t); });
   voices.set(key, {tuned, stop(fast) {
     const n = ctx.currentTime, r = fast ? .06 : tail;
     chains.forEach(g => g.gain.setTargetAtTime(0, n, r / 4)); tuned.forEach(x => x.stop(n + r * 2));
   }});
+  hooks.note(true, key, vel);
 }
 function release(key, fast) {
   const v = voices.get(key); if (!v) return;
-  v.stop(fast); voices.delete(key); sustained.delete(key);
+  v.stop(fast); voices.delete(key); sustained.delete(key); hooks.note(false, key);
+}
+function echoOsc(p, freq, t, a, fade, dest) {
+  const e = ECHOES[p.eco], car = ctx.createOscillator(), mod = ctx.createOscillator(), depth = ctx.createGain(), echo = ctx.createGain();
+  car.frequency.value = freq; mod.frequency.value = freq * e.ratio; depth.gain.value = e.index * mod.frequency.value;
+  depth.gain.setTargetAtTime(depth.gain.value * .3, t + a, p.time / 2); mod.connect(depth).connect(car.frequency);
+  echo.gain.setValueAtTime(0, t); echo.gain.setValueAtTime(0, t + a * .5); echo.gain.linearRampToValueAtTime(p.mix * .45, t + a + fade);
+  echo.gain.setTargetAtTime(0, t + a + fade, p.time); car.connect(echo).connect(dest);
+  return [car, mod];
+}
+// timbre da biblioteca: toca no motor do Stage 37; o Eco (se escolhido) e somado por cima
+function noteLib(sound, key, vel) {
+  const p = pads[sel];
+  if (!S37.ready(sound)) {
+    const wait = {tuned:[], stop() {}}; voices.set(key, wait); say("Carregando…");
+    S37.start(ctx, s37in).then(() => {
+      say(""); if (voices.get(key) !== wait) return;
+      voices.delete(key);
+      if (S37.find(sound)) noteOn(key, vel); else $("msg").textContent = "Este timbre não está mais na biblioteca. Escolha outro.";
+    }, e => { voices.delete(key); $("msg").textContent = "Não carreguei a biblioteca: " + e.message; });
+    return;
+  }
+  if (voices.size >= 24) release(voices.keys().next().value, true);
+  S37.use(sound); S37.send("bend", bend / 100); S37.send("on", key, Math.round(vel));
+  let tuned = [], out2;
+  if (!audition && p.mix > 0) {
+    const t = ctx.currentTime;
+    out2 = ctx.createGain(); out2.gain.value = .5; out2.connect(bus[1].gain);
+    tuned = echoOsc(p, 440 * 2 ** ((key - 69) / 12), t, p.attack / 1000, .25, out2);
+    tuned.forEach(x => { x.detune.value = bend; x.start(t); });
+  }
+  voices.set(key, {tuned, stop(fast) {
+    S37.send("off", key);
+    if (!out2) return;
+    const n = ctx.currentTime, r = fast ? .06 : p.release;
+    out2.gain.setTargetAtTime(0, n, r / 4); tuned.forEach(x => x.stop(n + r * 2));
+  }});
+  hooks.note(true, key, vel);
 }
 const allVoices = () => [...voices.keys()].forEach(k => release(k));
 
@@ -264,9 +304,9 @@ function press(id, vel = 100, notes, key = id) {
   lift(id);
   if (holding && typeof key === "number" && is25()) return shortcut(key - model.low);
   if (confirmClear && typeof key === "number") return clearConfirm(key);
-  if (isFM()) {
+  if (isFM() && !audition) {
     audio(); FM1.init(ctx); notes ||= [key + 12 * FM1.octave];
-    held.set(id, {notes, vel}); FM1.down(notes, vel); changed(); return;
+    held.set(id, {notes, vel, fm:true}); FM1.down(notes, vel); notes.forEach(n => hooks.note(true, n, vel)); changed(); return;
   }
   notes ||= expand(key);
   const fresh = !held.size;
@@ -284,7 +324,7 @@ function lift(id) {
   const h = held.get(id); if (!h) return;
   held.delete(id);
   const left = new Set(heldNotes()), gone = h.notes.filter(n => !left.has(n));
-  if (isFM()) { FM1.up(gone); changed(); return; }
+  if (h.fm) { FM1.up(gone); gone.forEach(n => hooks.note(false, n)); changed(); return; }
   if (engineOn()) { if (!(on.arp ? arp : rep).latch) pool = pool.filter(n => left.has(n)); }
   else gone.forEach(n => { if (pedal) sustained.add(n); else release(n); });
   if (recording && playing && pattern().mode === 2) gone.forEach(n => pattern().live.push({t:liveTime(), off:n}));
@@ -316,7 +356,8 @@ function changed() {
 }
 function paint() {
   const notes = heldNotes();
-  if (isFM()) return FM1.paint(new Set(notes.map(n => n - 12 * FM1.octave)));
+  if (isFM() && !audition) return FM1.paint(new Set(notes.map(n => n - 12 * FM1.octave)));
+  [...$("mini").children].forEach(b => b.classList.toggle("on", notes.includes(+b.dataset.n)));
   const lit = new Set([...notes, ...sustained].map(n => n - 12 * octave - global.shift));
   [...$("keys").children].forEach(b => b.classList.toggle("on", lit.has(+b.dataset.k)));
 }
@@ -327,7 +368,7 @@ function setPedal(v) {
 }
 function panic() {
   stopSeq(); stopClock(); pedal = false; recording = false; held.clear(); tapped.clear(); pcDown.clear();
-  FM1.panic(); [...voices.keys()].forEach(k => release(k, true)); $("chord").classList.add("past"); paint();
+  FM1.panic(); [...voices.keys()].forEach(k => release(k, true)); S37.send("alloff"); $("chord").classList.add("past"); paint();
 }
 
 // --- sequenciador: Key (16 passos), Drum (16 trilhas) e Live ---
@@ -377,6 +418,7 @@ let frame = 0;
 function draw(now) {
   frame = 0;
   const size = canvas.clientWidth, dpr = devicePixelRatio || 1;
+  if (!size) { rings.length = 0; return; }
   if (canvas.width !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size);
   const c = size / 2, R = size * .22, glow = model.glow, mix = pads[sel].mix;
@@ -512,7 +554,7 @@ function faderPanel() { [...$("faders").children].forEach((l, i) => { const [k, 
 let pitchPos = 0;
 function setPitch(v) {
   pitchPos = clamp(v, -1, 1); bend = pitchPos * 200;
-  voices.forEach(x => x.tuned.forEach(o => o.detune.value = bend));
+  voices.forEach(x => x.tuned.forEach(o => o.detune.value = bend)); S37.send("bend", bend / 100);
   $("pitch").firstChild.style.top = 56 - pitchPos * 50 + "px"; $("pitch").setAttribute("aria-valuenow", Math.round(pitchPos * 100));
 }
 function setMix(v) {
@@ -534,11 +576,17 @@ drag($("mod"), () => pads[sel].mix, v => { setMix(v); say(is25() ? String(Math.r
 
 // pads
 function memory() {
-  let total = 0; const seen = new Set();
-  pads.forEach(p => { if (p.sound?.startsWith("f:") && !seen.has(p.sound)) { seen.add(p.sound); total += sizes.get(p.sound) || 0; } });
-  const kb = Math.round(total / 1024);
-  $("memBar").style.width = Math.min(100, kb / 10.24) + "%";
-  $("memText").textContent = `Amostras SF2 nos pads: ${kb} KB. O chip do teclado tem cerca de 1 MB no total; o espaço livre para sons só será conhecido com o firmware.`;
+  const bars = [...document.querySelectorAll(".memory")];
+  const show = (part, over, text) => bars.forEach(m => { m.querySelector("i").style.width = part * 100 + "%"; m.classList.toggle("over", over); m.querySelector("p").textContent = text; });
+  if (!S37.loaded()) return show(0, false, "Calculando o espaço usado…");
+  const fmLib = S37.lib.filter(t => t.cat === "FM de fábrica");
+  const slots = pads.map(p => p.sound?.startsWith("s:") ? S37.find(p.sound) || null : p.sound?.startsWith("fm:") ? fmLib[Math.min(fmLib.length - 1, +p.sound.slice(3))] : null);
+  const seen = new Set(); let sf = 0;
+  pads.forEach(p => { if (p.sound?.startsWith("f:") && !seen.has(p.sound)) { seen.add(p.sound); sf += sizes.get(p.sound) || 0; } });
+  const used = (slots.some(Boolean) ? S37.sizeOf(slots) : 0) + sf, max = S37.max(isFM()), kb = v => Math.ceil(v / 1024);
+  const only = pads.filter(p => /^[gd]:/.test(p.sound || "")).length;
+  show(Math.min(1, used / max), used > max, `Espaço usado nos pads: ${kb(used)} de ${kb(max)} KB` + (used > max ? ` · passou ${kb(used - max)} KB` : ` · livres ${Math.floor((max - used) / 1024)} KB`)
+    + (only ? ` · ${only} pad(s) com som só do navegador, fora da conta` : ""));
 }
 const stepping = () => on.seq && !is25() && (pattern().mode === 0 || (pattern().mode === 1 && drumEdit));
 function paintSteps() {
@@ -692,19 +740,19 @@ function panel() {
   if (isFM()) return;
   const p = P1(), pt = pattern();
   $("sTitle").textContent = menu ? MENUS[menu] : "SMKVANTH";
-  $("sName").textContent = soundName(p);
+  $("sName").textContent = nameOf(audition || p.sound);
   $("sInfo").textContent = on.seq && !is25() ? `padrão ${seq.pattern + 1} · ${["Key","Drum","Live"][pt.mode]} · ${pt.len} passos` + (pt.len > 16 ? ` · pág. ${page + 1}` : "") : `pad ${sel + 1} · ataque`;
-  $("sEco").textContent = p.sound?.startsWith("fm:") ? "Synth FM de 6 operadores" : `eco: ${ECHOES[p.eco].name} (${ECHOES[p.eco].text})`;
+  $("sEco").textContent = audition ? "ouvindo da biblioteca" : p.sound?.startsWith("fm:") ? "Synth FM de 6 operadores" : `eco: ${ECHOES[p.eco].name} (${ECHOES[p.eco].text})`;
   $("eco").value = p.time; setMix(p.mix); $("preset").value = p.sound || ""; $("padNum").textContent = sel + 1;
   [...$("colors").querySelectorAll("button")].forEach(b => b.classList.toggle("on", b.dataset.c === p.led));
   [...$("banks").children].forEach(b => { b.classList.toggle("on", +b.dataset.bank === bank); b.setAttribute("aria-pressed", +b.dataset.bank === bank); });
   $("kbank").classList.toggle("on", !!knobBank); $("fbank").classList.toggle("on", !!faderBank);
-  buttonState(); panelKnobs(); faderPanel(); renderPads(); memory(); animate(); markBank();
-  $("bankHint").textContent = "Clique para colocar no pad " + (sel + 1) + " e ouvir.";
+  buttonState(); panelKnobs(); faderPanel(); renderPads(); memory(); animate(); hooks.panel();
   if (p.sound?.startsWith("g:")) SONS.load(p.sound.slice(2)).catch(() => {});
 }
 function setPad(i) {
-  if (i !== sel) { [...held.keys()].forEach(lift); allVoices(); }
+  if (i !== sel || audition) { [...held.keys()].forEach(lift); allVoices(); }
+  audition = "";
   sel = i; bank = i >> 3; levels(); panel();
 }
 function presetList() {
@@ -715,56 +763,17 @@ function presetList() {
   group("FM de fábrica M-VAVE", fm.filter(i => i < 128).map(i => new Option(String(i + 1).padStart(3, "0") + " " + FM1.voiceName(i), "fm:" + i)));
   group("FM VANTH", fm.filter(i => i >= 128).map(i => new Option(FM1.voiceName(i), "fm:" + i)));
   group("Demonstração", ATTACKS.map((a, i) => new Option(a.name, "d:" + i)));
+  [...S37.CATS, "Seus timbres"].forEach(c => { const l = [...S37.lib, ...S37.mine].filter(t => t.cat === c); if (l.length) group("Biblioteca: " + c, l.map(t => new Option(t.name, t.key))); });
   fonts.forEach((f, n) => group(f.file, f.names.map((name, i) => new Option(name, `f:${n}:${i}`))));
   list.value = pads[sel].sound || "";
 }
 
-// --- banco de timbres ---
-const CATS = ["Gravados","Pianos","Órgãos","Leads","Pads","Guitarras","Baixos","Metais","Sopros","Cordas","Vozes","Percussão e efeitos","VANTH"];
-let cat = "Gravados", audition = 0;
-const timbres = () => [...SONS.LIST.map(x => ({sound:"g:" + x.id, name:x.name, cat:x.cat, tag:"gravado", grav:true})),
-  ...Array.from({length:FM1.count}, (_, i) => ({sound:"fm:" + i, name:FM1.voiceName(i), cat:FM1.category(i), tag:"FM " + String(i + 1).padStart(3, "0"), fm:i}))];
-const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-function renderBank() {
-  const all = timbres().filter(x => !isFM() || x.fm !== undefined), q = plain($("find").value.trim());
-  const cats = CATS.filter(c => all.some(x => c === "Gravados" ? x.grav : x.cat === c));
-  if (!cats.includes(cat)) cat = cats[0];
-  $("cats").replaceChildren(...cats.map(c => {
-    const b = document.createElement("button"); b.textContent = c; b.classList.toggle("on", !q && c === cat); b.setAttribute("aria-pressed", !q && c === cat);
-    b.onclick = () => { cat = c; $("find").value = ""; renderBank(); };
-    return b;
-  }));
-  const list = all.filter(x => q ? plain(x.name + " " + x.cat).includes(q) : cat === "Gravados" ? x.grav : x.cat === cat);
-  $("tlist").replaceChildren(...list.map(x => {
-    const b = document.createElement("button"); b.dataset.sound = x.sound; make("b", b, "", x.name); make("small", b, "", x.tag);
-    b.onclick = () => pick(x);
-    return b;
-  }));
-  if (!list.length) make("p", $("tlist"), "", "Nenhum timbre com esse nome.");
-  $("bankHint").textContent = isFM() ? "Clique para carregar no FM-1." : "Clique para colocar no pad " + (sel + 1) + " e ouvir.";
-  markBank();
-}
-function markBank() {
-  const now = isFM() ? "" : pads[sel].sound;
-  [...$("tlist").querySelectorAll("button")].forEach(b => b.classList.toggle("on", b.dataset.sound === now));
-}
-function pick(x) {
-  audio();
-  if (isFM()) { FM1.init(ctx); FM1.select(x.fm); }
-  else assign(x.sound);
-  const token = ++audition, ready = x.grav ? SONS.load(x.sound.slice(2)) : Promise.resolve();
-  ready.then(() => {   // uma nota curta para ouvir
-    if (token !== audition || held.size) return;
-    const id = "amostra", note = 60;
-    if (isFM()) { press(id, 90, [note]); setTimeout(() => lift(id), 700); }
-    else { noteOn(note, 90); setTimeout(() => { if (!heldNotes().includes(note)) release(note); }, 900); }
-  }, e => { $("msg").textContent = "Não carreguei o timbre: " + e.message; });
-}
 function assign(sound) {
-  allVoices();
+  allVoices(); audition = "";
   if (sound.startsWith("f:")) { const [, n, i] = sound.split(":"); try { sizes.set(sound, fonts[n].size(+i)); } catch (e) {} }
   pads[sel].sound = sound || null; pads[sel].fm = {vol:pads[sel].fm.vol};
   if (sound.startsWith("g:")) { Object.assign(pads[sel], {eco:7, mix:0}); SONS.load(sound.slice(2)).catch(() => {}); }   // gravado entra puro
+  if (sound.startsWith("s:")) Object.assign(pads[sel], {eco:7, mix:0, rev:0});   // a biblioteca ja traz a propria ambiencia
   store(); panel();
 }
 async function openFont(f) {
@@ -784,11 +793,10 @@ function setModel(id) {
   const fm = isFM(); $("fm1").hidden = !fm;
   ["device", "banks", "colors"].forEach(x => $(x).hidden = fm);
   document.querySelectorAll("#studio .memory, #studio .sound, #studio > p:not(#pc), .control").forEach(x => x.hidden = fm);
-  $("help37").hidden = fm || is25(); $("help25").hidden = !is25();
   document.documentElement.style.setProperty("--glow", model.glow);
   $("device").classList.toggle("dark", !!model.dark); $("device").classList.toggle("smk25", is25());
   $("octDown").textContent = is25() ? "OCT−" : "OCTAVE −"; $("octUp").textContent = is25() ? "OCT+" : "OCTAVE +";
-  renderBank();
+  audition = ""; hooks.panel();
   if (fm) { fmReady = ""; FM1.restore(); FM1.route(null); fit(); return animate(); }
   $("keys").replaceChildren(); $("legend").replaceChildren();
   if (is25()) [LEG_SC, LEG_ARP].forEach(row => row.forEach(t => make("span", $("legend"), "", t)));
@@ -810,6 +818,7 @@ function setModel(id) {
 const PC = ["KeyZ","KeyS","KeyX","KeyD","KeyC","KeyV","KeyG","KeyB","KeyH","KeyN","KeyJ","KeyM"], PC2 = ["KeyQ","Digit2","KeyW","Digit3","KeyE","KeyR","Digit5","KeyT","Digit6","KeyY","Digit7","KeyU","KeyI","Digit9","KeyO","Digit0","KeyP"];
 function pcKey(e, isDown) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (isDown && e.target.matches?.("input[type=search],input[type=text],textarea,select")) return;
   if (e.code === "Space") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setPedal(isDown); return; }
   const digit = /^Digit([1-7])$/.exec(e.code);
   if (!isDown) {
@@ -838,6 +847,7 @@ function detect(name) {
 }
 function message(e) {
   const [status, n, v] = e.data, type = status & 240, ch = status & 15;
+  hooks.midi(e.data);
   if (isFM()) {
     if ((type === 144 || type === 128) && ch !== FM1.noteChannel) return;
     if (type === 144 && v) press(n, v);
@@ -847,7 +857,7 @@ function message(e) {
       if (n === 64) setPedal(v >= 64);
       else if (n === 120 || n === 123) panic();
       else if (n === 1) FM1.setMod(v / 127);
-      else { if (ccMap[n] === undefined) ccMap[n] = Object.keys(ccMap).length; if (ccMap[n] < 5) FM1.cc(ccMap[n], v / 127); }  // 4 knobs e master
+      else { learn(n); if (ccMap[n] < 5) FM1.cc(ccMap[n], v / 127); }  // 4 knobs e master
     }
     return;
   }
@@ -861,12 +871,18 @@ function message(e) {
     else if (n === 1) { setMix(v / 127); store(); }
     else {
       // encoders absolutos, na ordem em que forem mexidos: 8 knobs e depois 4 faders
-      if (ccMap[n] === undefined) ccMap[n] = Object.keys(ccMap).length;
+      learn(n);
       const i = ccMap[n];
       if (i < 8) { const k = pageKnobs()[i]; if (k && k.min >= 0) { k.set(Math.round((k.min + (k.max - k.min) * v / 127) / k.step) * k.step); levels(); store(); panel(); say(k.label + " " + (pageKnobs()[i]?.text() ?? "")); } }
       else if (i < 12) { const el = $("faders").children[i - 8].firstChild; el.value = v / 127; el.oninput(); }
     }
   }
+}
+function learn(n) {
+  if (ccMap[n] !== undefined) return;
+  ccMap[n] = Object.keys(ccMap).length;
+  try { localStorage.setItem("smkvanth-cc", JSON.stringify(ccMap)); } catch (e) {}
+  hooks.panel();
 }
 function refresh() {
   panic();
@@ -889,7 +905,6 @@ $("connect").onclick = async () => {
 
 $("mix").oninput = () => { setMix(+$("mix").value); store(); };
 $("eco").oninput = () => { pads[sel].time = +$("eco").value; say("Eco " + pads[sel].time.toFixed(1) + " s"); store(); animate(); };
-$("find").oninput = renderBank;
 $("preset").onchange = () => { assign($("preset").value); $("preset").blur(); };
 $("file").onchange = e => { openFont(e.target.files[0]); e.target.value = ""; };
 document.querySelector(".file").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("file").click(); } };
@@ -927,6 +942,7 @@ $("mode").value = saved[1]; setTonics(saved[0]); $("sevenths").checked = !!saved
 $("mode").onchange = () => { setTonics($("tonic").value); buildField(); };
 $("tonic").onchange = $("sevenths").onchange = buildField;
 buildField();
+try { Object.assign(ccMap, JSON.parse(localStorage.getItem("smkvanth-cc"))); } catch (e) {}
 try {
   let s = JSON.parse(localStorage.getItem("smkvanth-v4"));
   if (!s) {   // memoria antiga: os 16 sons VANTH passaram para 129-144
