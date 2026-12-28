@@ -7,7 +7,7 @@ var Paginas = (() => {
     if (audition && id !== "timbres" && id !== "midi") setPad(sel);
     PAGES.forEach(p => $("pg-" + p).hidden = p !== id);
     document.querySelectorAll("nav a").forEach(a => { const on = a.hash === "#" + id; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
-    document.title = "SMKVANTH · " + (id === "inicio" ? "Ataque e Eco" : document.querySelector(`nav a[href="#${id}"]`).textContent);
+    document.title = id === "inicio" ? "SMKVANTH" : "SMKVANTH · " + document.querySelector(`nav a[href="#${id}"]`).textContent;
     scrollTo(0, 0);
     if (id === "inicio") { fit(); panel(); animate(); }
     if (id === "timbres") { Timbres.render(); memory(); }

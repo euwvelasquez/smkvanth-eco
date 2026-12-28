@@ -350,3 +350,10 @@ textarea{resize:vertical}
 @media(max-width:860px){nav{flex-wrap:wrap;justify-content:center;overflow:visible}#mini{height:74px}}
 #device #buttons button{letter-spacing:0;padding:4px 0;font-size:9.5px}
 @media(max-width:500px){#device #buttons button{font-size:8px}}
+
+/* pads 1 a 16, todos do mesmo tamanho */
+#pads,#ecos{align-self:center}
+#pads .pad>button:not(.x),#ecos .pad>button:not(.x){height:72px;min-height:0;font-size:11px;padding:3px 4px 7px;letter-spacing:0;overflow:hidden}
+@media(max-width:500px){#pads .pad>button:not(.x),#ecos .pad>button:not(.x){font-size:9.5px;overflow-wrap:anywhere}}
+#device.smk25 #pads .pad>button:not(.x){height:auto}
+#pads .pad>.x,#ecos .pad>.x{font-size:12px;padding:0;letter-spacing:0}
