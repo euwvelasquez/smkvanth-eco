@@ -65,10 +65,35 @@
    </div>
   </div>
  </section>
+ <section id="vem">
+  <h2>O que vem no firmware</h2>
+  <div class="feats">
+  <a class="feat" href="#timbres"><h3>Até 16 timbres nos pads</h3><p>Piano, DX, baixo, órgão com Leslie, pad, flauta e lead. Oito já vêm prontos e o segundo banco é seu.</p></a>
+  <a class="feat" href="#manual" data-go="fw"><h3>Layer</h3><p>Os pads de baixo somam um segundo timbre, com volume, cutoff, reverb e oitava próprios.</p></a>
+  <a class="feat" href="#controlador"><h3>Modo controlador</h3><p>O botão PATCH transforma o teclado em controlador MIDI, por USB e MIDI OUT.</p></a>
+  <a class="feat" href="#timbres" data-go="importar"><h3>Do seu jeito</h3><p>Traga para o site timbres de DX7 (.syx), SoundFont (.sf2) ou de um áudio.</p></a>
+  <a class="feat" href="#inicio" data-go="studio"><h3>Ouça antes</h3><p>Os timbres tocam aqui no navegador, pelo computador ou por um teclado MIDI.</p></a>
+  <a class="feat" href="#sobre" data-go="licenca"><h3>Aberto e gratuito</h3><p>Software livre (GPL-3.0), feito sobre o trabalho de outros projetos abertos.</p></a>
+  </div>
+ </section>
+ <section id="meus">
+  <h2>Seus timbres</h2>
+  <p>Monte os 16 pads na biblioteca e guarde tudo em um arquivo <b>.smkvanth</b>. A instalação no teclado abre depois do teste no aparelho.</p>
+  <p class="dl"><a class="btn main" href="#instalar">Instalar timbres</a> <label class="file" tabindex="0">Abrir meu arquivo .smkvanth<input type="file" id="cfgOpen" accept=".smkvanth" hidden></label> <button id="cfgSave">Salvar meu arquivo .smkvanth</button></p>
+  <p id="cfgMsg" class="muted" role="status">O arquivo fica no seu computador e nada é enviado.</p>
+ </section>
+ <section>
+  <h2>Manual</h2>
+  <p class="dl"><a class="btn" href="manual-smkvanth-pt.pdf" download>Manual em português (PDF)</a> <a class="btn" href="manual-smkvanth-en.pdf" download lang="en">User manual in English (PDF)</a></p>
+ </section>
  <section>
   <h2>Onde estamos</h2>
   <p>O site toca no navegador. O firmware SMKVANTH já compila e roda no simulador, mas <strong>ainda não foi testado no teclado</strong>.</p>
   <ol class="road"><li>Som e identidade no navegador <small>pronto</small></li><li>Firmware no simulador <small>pronto</small></li><li>Backup e teste no SMK-37 PRO <small>próximo</small></li><li>Download do firmware</li></ol>
+ </section>
+ <section class="fim">
+  <h2>Créditos e licença</h2>
+  <p class="dl"><a class="btn" href="#sobre" data-go="creditos">Créditos</a> <a class="btn" href="#sobre" data-go="licenca">Licença</a></p>
  </section>
 </div>
 
@@ -94,7 +119,7 @@
  <input type="search" id="find" placeholder="Buscar em todos os timbres" aria-label="Buscar timbre">
  <p id="bankHint" role="status"></p>
  <div id="tlist"></div>
- <h2>Trazer timbres de fora</h2>
+ <h2 id="importar">Trazer timbres de fora</h2>
  <p>DX7, SoundFont ou uma nota gravada por você. Use apenas sons que você tenha o direito de usar. Os arquivos não saem do seu computador.</p>
  <div class="imports">
   <div class="card"><h3>DX7 (.syx)</h3><p>Bancos de 32 timbres. Cada um ocupa menos de 1 KB.</p><label class="file" tabindex="0">Escolher arquivo<input type="file" id="f_syx" accept=".syx" hidden></label></div>
@@ -147,7 +172,14 @@
 
 <div class="page" id="pg-manual" hidden>
  <h2>Manual</h2>
- <div class="card"><h3>Começar</h3><ul>
+ <p class="dl"><a class="btn" href="manual-smkvanth-pt.pdf" download>Manual em português (PDF)</a> <a class="btn" href="manual-smkvanth-en.pdf" download lang="en">User manual in English (PDF)</a></p>
+ <div class="card" id="fw"><h3>No teclado (firmware)</h3><ul>
+  <li><b>Pads de cima:</b> escolhem o timbre. <b>Pads de baixo:</b> ligam o layer, um segundo timbre somado.</li>
+  <li><b>KNOB BANK + FADER BANK:</b> juntos, trocam entre os timbres 1 a 8 e 9 a 16.</li>
+  <li><b>PATCH:</b> modo controlador. <b>SEQ:</b> músicas do pendrive. <b>FX:</b> solta notas presas.</li>
+  <li>O resto está no manual em PDF.</li>
+ </ul></div>
+ <div class="card"><h3>Começar no site</h3><ul>
   <li><b>Teclado do computador:</b> Z a M e Q a P tocam. Shift + 1 a 7 toca o acorde de cada grau. Espaço é o pedal.</li>
   <li><b>Teclado MIDI:</b> clique em “Conectar teclado” e permita o MIDI no Chrome ou Edge.</li>
   <li><b>Timbres:</b> na página Timbres, clique para ouvir e use “Pôr no pad”.</li>
@@ -208,7 +240,7 @@
 <div class="page" id="pg-sobre" hidden>
  <h2>Sobre</h2>
  <p><strong>SMKVANTH</strong> é um projeto da VANTH, de William Velásquez.</p>
- <div class="card"><h3>Créditos</h3><ul>
+ <div class="card" id="creditos"><h3>Créditos</h3><ul>
   <li><b>Stage 37</b> (biblioteca de timbres e motor de som), de <a href="https://github.com/williamteclado/stage37" target="_blank" rel="noopener">William Teclado</a>, GPL-3.0.</li>
   <li><b>Sintetizador FMini-1 e 200 timbres; órgão OrganVave:</b> Guilherme Ruppert, GPL-3.0. O órgão usa a caixa rotativa do setBfree.</li>
   <li><b>Piano elétrico Frodhes:</b> Leonardo Mirabal, GPL-3.0.</li>
@@ -219,13 +251,13 @@
   <li><b>Cordas e demais gravados:</b> <a href="https://www.schristiancollins.com/generaluser" target="_blank" rel="noopener">GeneralUser GS</a>, de S. Christian Collins.</li>
   <li><b>128 timbres FM de fábrica:</b> publicados pela <a href="https://github.com/m-vave/smk37_open" target="_blank" rel="noopener">M-VAVE</a>, <a href="LICENSE-Apache-2.0.txt">Apache-2.0</a>.</li>
  </ul></div>
- <div class="card"><h3>Licença</h3>
+ <div class="card" id="licenca"><h3>Licença</h3>
   <p>O código deste site é software livre sob a <a href="LICENSE">GNU GPL versão 3</a>, sem garantia. Os sons seguem as licenças acima.</p>
   <p>Código-fonte: <a href="https://github.com/euwvelasquez/smkvanth-eco" target="_blank" rel="noopener">site</a> · <a href="fonte-motor.zip" download>motor de som (.zip)</a></p>
   <p>Os nomes VANTH e SMKVANTH e a identidade visual da marca não são licenciados junto com o código.</p>
  </div>
 </div>
 </main>
-<footer>© 2026 William Velásquez · VANTH. Código sob <a href="LICENSE">GPL-3.0</a>. Biblioteca e motor de timbres: <a href="#sobre">Stage 37 e outros autores</a>.<br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
+<footer>© 2026 William Velásquez · VANTH. Código sob GPL-3.0. Biblioteca e motor de timbres: Stage 37 e outros autores. <a href="#sobre" data-go="creditos">Créditos</a> · <a href="#sobre" data-go="licenca">Licença</a><br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
 <script src="s37.js"></script><script src="factory.js"></script><script src="sons.js"></script><script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script><script src="timbres.js"></script><script src="paginas.js"></script>
 </body></html>

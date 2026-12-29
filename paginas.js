@@ -92,7 +92,66 @@ var Paginas = (() => {
   // --- Feedback ---
   $("fbSend").onclick = () => open("https://github.com/euwvelasquez/smkvanth-eco/issues/new?title=" + encodeURIComponent($("fbTitle").value) + "&body=" + encodeURIComponent($("fbBody").value), "_blank", "noopener");
 
-  addEventListener("hashchange", show);
+  // --- links que levam a um trecho de uma pagina ---
+  let alvo = "";
+  const irPara = () => { const e = alvo && $(alvo); alvo = ""; if (e) e.scrollIntoView({block:"start"}); };
+  document.querySelectorAll("a[data-go]").forEach(a => a.addEventListener("click", () => {
+    alvo = a.dataset.go;
+    if (a.hash === location.hash) irPara();          // sem mudanca de endereco nao ha hashchange
+  }));
+
+  // --- arquivo .smkvanth: os pads, os ajustes e os timbres importados ---
+  const b64 = a => { let s = ""; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); };
+  const dados = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const aviso = t => $("cfgMsg").textContent = t;
+  const partes = () => ({global, globe, arp, rep, scale, chordSet, seq});
+  $("cfgSave").onclick = async () => {
+    try { await S37.load(); } catch (e) { return aviso("Não carreguei a biblioteca: " + e.message); }
+    store();
+    const cfg = {smkvanth:1, ...partes(), patterns, slots, pads:snapshot(),
+      mine:S37.mine.map(({key, name, sub, type, icon, fx, data}) => ({key, name, sub, type, icon, fx, data:b64(data)}))};
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(cfg)], {type:"application/json"}));
+    a.href = url; a.download = "meus-timbres.smkvanth"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    aviso(pads.some(p => p.sound?.startsWith("f:")) ? "Arquivo salvo. Os .sf2 carregados direto num pad não entram nele." : "Arquivo salvo.");
+  };
+  // de um pad do arquivo, so o que um pad daqui tem, e do mesmo tipo
+  const limpa = (p, i) => {
+    const base = factory(i), out = {};
+    for (const k in base) if (p && k in p && (k === "sound" ? p[k] === null || typeof p[k] === "string" : typeof p[k] === typeof base[k])) out[k] = p[k];
+    return out;
+  };
+  async function abrir(f) {
+    let cfg;
+    try {
+      if (f.size > 8e6) throw 0;
+      cfg = JSON.parse(await f.text());
+      if (cfg.smkvanth !== 1 || !Array.isArray(cfg.pads)) throw 0;
+    } catch (e) { return aviso("Este não é um arquivo .smkvanth válido."); }
+    try { await S37.load(); } catch (e) { return aviso("Não carreguei a biblioteca: " + e.message); }
+    const nomes = new Map();
+    for (const t of Array.isArray(cfg.mine) ? cfg.mine : []) {
+      try {
+        const igual = S37.mine.find(m => m.name === t.name && b64(m.data) === t.data);
+        const novo = igual || S37.add({name:String(t.name), sub:String(t.sub || ""), type:+t.type, icon:+t.icon || 0, fx:+t.fx || 0, data:dados(t.data)});
+        nomes.set(t.key, novo.key);
+      } catch (e) {}
+    }
+    const lista = l => Array.isArray(l) ? l.map((p, i) => i < 16 ? limpa(p && {...p, sound:nomes.get(p.sound) || p.sound}, i) : {}) : [];
+    [...held.keys()].forEach(lift); audition = "";
+    for (const [k, destino] of Object.entries(partes())) for (const c in destino) if (Number.isFinite(cfg[k]?.[c])) destino[c] = cfg[k][c];
+    if (Array.isArray(cfg.patterns)) cfg.patterns.forEach((p, i) => { if (patterns[i] && p?.steps?.length === 64) patterns[i] = p; });
+    slots.length = 0;
+    if (Array.isArray(cfg.slots)) slots.push(...cfg.slots.map(l => l && lista(l)));
+    slots[globe.slot] = lista(cfg.pads);
+    restorePads(slots[globe.slot]);
+    store(); if (ctx) levels(); presetList(); setPad(0); memory(); Timbres.render();
+    aviso("Arquivo aberto. Os seus pads estão na biblioteca.");
+    location.hash = "timbres";
+  }
+  $("cfgOpen").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) abrir(f); };
+  document.querySelector("#meus .file").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("cfgOpen").click(); } };
+
+  addEventListener("hashchange", () => { show(); irPara(); });
   show();
   // a biblioteca carrega depois da pagina, para a barra de espaco e os pads
   setTimeout(() => S37.load().then(() => { presetList(); memory(); Timbres.render(); }, Timbres.fail), 200);

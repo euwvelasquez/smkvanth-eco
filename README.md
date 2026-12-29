@@ -1,9 +1,11 @@
-# SMKVANTH · Ataque e Eco
+# SMKVANTH
 
-Um instrumento VANTH: o ataque é real, o eco é sintetizado.
-Prévia que toca no navegador. Ainda não há firmware para instalar.
+Um instrumento VANTH.
+O site toca no navegador. O firmware para o SMK-37 PRO está em testes e o download ainda não está aberto.
 
 Site: https://euwvelasquez.github.io/smkvanth-eco/
+
+Manual: `manual-smkvanth-pt.pdf` · User manual: `manual-smkvanth-en.pdf`
 
 Software livre sob a GNU GPL versão 3 (`LICENSE`).
 © 2026 William Velásquez / VANTH e os autores listados em `CREDITOS.md`.
