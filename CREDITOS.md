@@ -12,7 +12,7 @@ Arquivos: `banco.js`, `motor.js`, `motor_wasm.js`, `piano.js`, `piano_leve.js`, 
 `fmini.js`, `fm_fabrica.js`, `fonte-motor.zip`.
 
 Mudança feita aqui em 27/12/2026: `motor.js` (usa o áudio do site e funciona com a página aberta como arquivo).
-Os demais foram copiados sem alteração. O código-fonte do motor está em `fonte-motor.zip`.
+Em `banco.js`, ver a seção sobre o pendrive. Os demais foram copiados sem alteração. O código-fonte do motor está em `fonte-motor.zip`.
 
 | Parte | Origem | Licença |
 | --- | --- | --- |
@@ -26,6 +26,12 @@ Os demais foram copiados sem alteração. O código-fonte do motor está em `fon
 | Piano acústico | Salamander Grand Piano, de Alexander Holm | CC BY 3.0 |
 | Piano UPRIGHT | VCSL, da Versilian Studios | CC0 1.0 |
 | Cordas gravadas | GeneralUser GS 2.0.1, de S. Christian Collins | Licença GeneralUser GS 2.0 |
+
+## Timbres no pendrive
+
+`pendrive_som.js` vem do **Stage 37** 1.3.0 beta 9 (William Teclado, GPL-3.0-only), copiado sem alteração. Ele refaz em
+JavaScript o gravador `dd4enc.c` do **fm1-base**, de Charles Vestal (MPL-2.0). `pendrive.js` é do SMKVANTH e segue o
+fluxo da tela original. Em `banco.js`, a única mudança é expor a função `passaBaixa`, usada pelo conversor (29/12/2026).
 
 ## Sons gravados do SMKVANTH
 

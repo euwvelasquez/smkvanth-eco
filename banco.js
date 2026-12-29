@@ -630,7 +630,7 @@
   }
   const PADRAO = ['PIANO', 'DX PIANO', 'MOOG BASS', 'PAD LOW', 'GOSPEL', 'FULL ORGAN', 'FLAUTA', 'MINI LEAD'];   /* 1.1 com Bluetooth e pendrive: MOOG BASS no lugar do ENSEMBLE e GOSPEL no do JAZZ B3 (o banco cabe) */
 
-  const api = { T, FX, TIPO, fmFabrica, BANK_MAX, BANK_MAX_SEM, BANK_MAX_MKE, BANK_MAX_FM1, BANK_MAX_FM1_SEM, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
+  const api = { passaBaixa, T, FX, TIPO, fmFabrica, BANK_MAX, BANK_MAX_SEM, BANK_MAX_MKE, BANK_MAX_FM1, BANK_MAX_FM1_SEM, fmVoice, syxParse, limpa, adpcm, pcm16, bloco8, makeZone, sampleBlob, audioToTimbre, comRelease, sf2Parse, sf2Zones, sf2Convert, buildBank, sizeOf, MOTOR, motorOf, ctlPadrao, CORES, hexBytes,
     library, PADRAO, organ, f32 };
   root.Banco = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

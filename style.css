@@ -371,3 +371,7 @@ a.feat:hover{border-color:var(--glow)}
 .dl a.btn.main{background:var(--glow);border-color:var(--glow)}
 section#meus label.file{display:inline-block;margin-top:0}
 #vem,#meus,#studio,#creditos,#licenca,#importar,#fw{scroll-margin-top:90px}
+#pg-timbres h2 small{font:400 14px system-ui,sans-serif;border:1px solid var(--graphite);border-radius:99px;padding:2px 10px;vertical-align:middle;opacity:.8}
+#pendrive{scroll-margin-top:90px}
+#penbox input[type=search],#penbox select{display:block;width:100%;max-width:460px;margin:10px auto;box-sizing:border-box;border-radius:12px;background:#0b0d12}
+#penbox select{padding:8px}

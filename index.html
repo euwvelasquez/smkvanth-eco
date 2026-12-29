@@ -68,8 +68,11 @@
  <section id="vem">
   <h2>O que vem no firmware</h2>
   <div class="feats">
-  <a class="feat" href="#timbres"><h3>Até 16 timbres nos pads</h3><p>Piano, DX, baixo, órgão com Leslie, pad, flauta e lead. Oito já vêm prontos e o segundo banco é seu.</p></a>
+  <a class="feat" href="#timbres"><h3>Até 16 timbres nos pads</h3><p>Piano, DX, órgão com Leslie, strings, pads, baixo e lead. Doze já vêm prontos no teclado, e você troca pelos seus.</p></a>
   <a class="feat" href="#manual" data-go="fw"><h3>Layer</h3><p>Os pads de baixo somam um segundo timbre, com volume, cutoff, reverb e oitava próprios.</p></a>
+  <a class="feat" href="#manual" data-go="fw"><h3>Bateria nos pads</h3><p>No segundo banco, os pads 13 a 16 tocam efeitos e bateria junto com as teclas.</p></a>
+  <a class="feat" href="#timbres" data-go="pendrive"><h3>Timbres no pendrive</h3><p>Um SoundFont (.sf2) vira um arquivo que o teclado toca direto do pendrive.</p></a>
+  <a class="feat" href="#manual" data-go="fw"><h3>Outro teclado</h3><p>Ligue outro controlador por USB ou Bluetooth e toque com o som do SMKVANTH.</p></a>
   <a class="feat" href="#controlador"><h3>Modo controlador</h3><p>O botão PATCH transforma o teclado em controlador MIDI, por USB e MIDI OUT.</p></a>
   <a class="feat" href="#timbres" data-go="importar"><h3>Do seu jeito</h3><p>Traga para o site timbres de DX7 (.syx), SoundFont (.sf2) ou de um áudio.</p></a>
   <a class="feat" href="#inicio" data-go="studio"><h3>Ouça antes</h3><p>Os timbres tocam aqui no navegador, pelo computador ou por um teclado MIDI.</p></a>
@@ -102,7 +105,7 @@
  <p><strong>O firmware SMKVANTH está em testes.</strong> Ele roda no simulador, mas ainda não foi gravado em um teclado de verdade, por isso o download não está aberto.</p>
  <div class="card">
   <h3>Código-fonte</h3>
-  <p>Baseado no <strong>Stage 37</strong>, de William Teclado (GPL-3.0). <a href="https://github.com/euwvelasquez/smkvanth-fw" target="_blank" rel="noopener">Código-fonte do SMKVANTH</a></p>
+  <p>Baseado no <strong>Stage 37</strong> 1.3.0 beta 9, de William Teclado (GPL-3.0). <a href="https://github.com/euwvelasquez/smkvanth-fw" target="_blank" rel="noopener">Código-fonte do SMKVANTH</a></p>
  </div>
  <div class="card">
   <h3>Antes de gravar qualquer firmware</h3>
@@ -133,6 +136,36 @@
    <label>Fim do som <select id="aufim"><option value="0">Normal</option><option value="0.06">Médio</option><option value="0.025">Curto</option></select></label>
    <label class="file" tabindex="0">Escolher arquivo<input type="file" id="f_au" accept="audio/*,.wav,.mp3,.flac,.ogg" hidden></label></div>
  </div>
+ <h2 id="pendrive">Timbres no pendrive <small>beta</small></h2>
+ <p>Um timbre grande, com notas longas e mais de uma força de toque, fica no pendrive e não ocupa a memória do teclado. Vale para o <b>SMK-37 PRO</b> com o firmware SMKVANTH novo, que ainda não foi testado em um teclado de verdade.</p>
+ <div class="card"><h3>1. Transformar um SoundFont</h3>
+  <p>Escolha um arquivo .sf2 e depois o timbre. A conversão acontece no seu computador e gera um arquivo <b>.s37</b>. Use apenas sons que você tenha o direito de usar.</p>
+  <label class="file" tabindex="0">Escolher arquivo .sf2<input type="file" id="f_pen" accept=".sf2" hidden></label>
+  <div id="penbox" hidden>
+   <input type="search" id="penbusca" placeholder="Procurar timbre no arquivo" aria-label="Procurar timbre no arquivo">
+   <select id="penlista" size="7" aria-label="Timbre para o pendrive"></select>
+   <button id="penfaz">Fazer o arquivo .s37</button>
+  </div>
+  <p id="penmsg" role="status"></p>
+  <p id="penpronto" class="dl"></p>
+ </div>
+ <div class="card"><h3>2. Copiar e ligar</h3><ol>
+  <li>Formate o pendrive em FAT32. <b>Isso apaga tudo o que estiver nele.</b></li>
+  <li>Copie os arquivos .s37 soltos, fora de pastas. Eles podem ficar junto das músicas em WAV.</li>
+  <li>Ligue com um adaptador OTG com entrada de energia, ou um cabo OTG em Y, <b>sempre com o carregador ligado</b>. O teclado não alimenta o pendrive. Cabo de USB-C para USB-C não funciona.</li>
+ </ol></div>
+ <div class="card"><h3>3. Pôr no pad</h3><ol>
+  <li>Aperte <b>SEQ</b>. Os timbres aparecem na lista com a palavra “timbre” ao lado.</li>
+  <li>Toque no pad que vai receber o som e escolha o timbre com as setas.</li>
+  <li>Aperte <b>SEQ PLAY</b> para guardar no pad. Repetir no mesmo timbre tira.</li>
+  <li>Feche com <b>SEQ</b> e toque nos pads. Depois de desligar, aperte SEQ uma vez para o teclado achar o pendrive.</li>
+ </ol></div>
+ <div class="card"><h3>Limites</h3><ul>
+  <li>Só um timbre do pendrive fica aberto por vez. Ao trocar, as notas dele param: troque entre as músicas.</li>
+  <li>Tocam até 12 gravações ao mesmo tempo.</li>
+  <li>Música e timbre do pendrive não tocam juntos.</li>
+  <li>Com o pendrive em uso, o computador não enxerga o teclado. Tire o pendrive ou aperte <b>PATCH</b>.</li>
+ </ul></div>
  <div id="dock"><div><b id="dockName"></b><button id="dockBack" hidden>Voltar ao pad</button></div><div id="mini"></div></div>
 </div>
 
@@ -175,8 +208,11 @@
  <p class="dl"><a class="btn" href="manual-smkvanth-pt.pdf" download>Manual em português (PDF)</a> <a class="btn" href="manual-smkvanth-en.pdf" download lang="en">User manual in English (PDF)</a></p>
  <div class="card" id="fw"><h3>No teclado (firmware)</h3><ul>
   <li><b>Pads de cima:</b> escolhem o timbre. <b>Pads de baixo:</b> ligam o layer, um segundo timbre somado.</li>
-  <li><b>KNOB BANK + FADER BANK:</b> juntos, trocam entre os timbres 1 a 8 e 9 a 16.</li>
-  <li><b>PATCH:</b> modo controlador. <b>SEQ:</b> músicas do pendrive. <b>FX:</b> solta notas presas.</li>
+  <li><b>KNOB BANK + FADER BANK:</b> juntos, trocam o banco dos pads. No banco 2 ficam mais quatro timbres e os pads de bateria.</li>
+  <li><b>ARP, NOTE REPEAT, SCALE e CHORD:</b> um clique liga e abre os ajustes. Segure 1,5 s para desligar.</li>
+  <li><b>FX:</b> filtros e efeitos. Segurar 1 s solta notas presas.</li>
+  <li><b>SEQ:</b> pendrive (músicas e timbres) ou outro teclado. <b>PATCH:</b> modo controlador.</li>
+  <li><b>Guardar o ajuste:</b> segure o pad do timbre por 3 segundos.</li>
   <li>O resto está no manual em PDF.</li>
  </ul></div>
  <div class="card"><h3>Começar no site</h3><ul>
@@ -242,6 +278,7 @@
  <p><strong>SMKVANTH</strong> é um projeto da VANTH, de William Velásquez.</p>
  <div class="card" id="creditos"><h3>Créditos</h3><ul>
   <li><b>Stage 37</b> (biblioteca de timbres e motor de som), de <a href="https://github.com/williamteclado/stage37" target="_blank" rel="noopener">William Teclado</a>, GPL-3.0.</li>
+  <li><b>Conversor de timbres para pendrive:</b> do Stage 37, de William Teclado, GPL-3.0. O formato de som vem do <a href="https://github.com/charlesvestal/fm1-base" target="_blank" rel="noopener">fm1-base</a>, de Charles Vestal, MPL-2.0.</li>
   <li><b>Sintetizador FMini-1 e 200 timbres; órgão OrganVave:</b> Guilherme Ruppert, GPL-3.0. O órgão usa a caixa rotativa do setBfree.</li>
   <li><b>Piano elétrico Frodhes:</b> Leonardo Mirabal, GPL-3.0.</li>
   <li><b>Ambiência:</b> reverb do Clouds, de Émilie Gillet, na versão de Matthias Puech, MIT.</li>
@@ -259,5 +296,5 @@
 </div>
 </main>
 <footer>© 2026 William Velásquez · VANTH. Código sob GPL-3.0. Biblioteca e motor de timbres: Stage 37 e outros autores. <a href="#sobre" data-go="creditos">Créditos</a> · <a href="#sobre" data-go="licenca">Licença</a><br>Projeto independente, sem vínculo com a M-VAVE. Os nomes dos aparelhos pertencem aos seus donos.</footer>
-<script src="s37.js"></script><script src="factory.js"></script><script src="sons.js"></script><script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script><script src="timbres.js"></script><script src="paginas.js"></script>
+<script src="s37.js"></script><script src="factory.js"></script><script src="sons.js"></script><script src="sf2.js"></script><script src="harmonia.js"></script><script src="fm1.js"></script><script src="app.js"></script><script src="timbres.js"></script><script src="paginas.js"></script><script src="pendrive.js"></script>
 </body></html>
