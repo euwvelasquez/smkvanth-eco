@@ -847,12 +847,42 @@ function learn(n) {
   try { localStorage.setItem("smkvanth-cc", JSON.stringify(ccMap)); } catch (e) {}
   hooks.panel();
 }
+// A animação de ligar do teclado (o eclipse do firmware), na tela do site quando um teclado conecta.
+let ligado = false, abrindo = 0;
+function abertura() {
+  let tela = $("ligar");
+  if (!tela) {
+    tela = make("div", document.body); tela.id = "ligar"; tela.setAttribute("aria-hidden", "true");
+    make("canvas", tela); make("strong", tela).textContent = "SMKVANTH";
+    tela.onclick = () => { cancelAnimationFrame(abrindo); tela.hidden = true; };
+  }
+  const c = tela.querySelector("canvas"), g = c.getContext("2d"), k = 3;
+  c.width = 240 * k; c.height = 200 * k;
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
+  const suave = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const disco = (x, y, r, cor) => { g.fillStyle = cor; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
+  const quadro = agora => {
+    const passou = Math.max(0, agora - t0), ms = calmo ? 2000 : passou;
+    const nasce = suave(ms / 600), anda = suave((ms - 500) / 900), r = 26 + 16.5 * nasce, brilho = nasce * (.55 + .45 * anda);
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 240, 200);
+    const halo = g.createRadialGradient(120, 100, r, 120, 100, r + 46);
+    for (let i = 0; i <= 8; i++) halo.addColorStop(i / 8, `rgba(159,39,70,${(1 - i / 8) ** 2 * brilho})`);
+    disco(120, 100, r + 46, halo);
+    disco(120, 100, r, `rgba(232,227,217,${nasce})`);
+    disco(120 + 11.5 * anda, 100 - 2.5 * anda, r, "#0e0d11");
+    tela.style.opacity = 1 - suave((passou - 2200) / 400);
+    if (passou < 2600) abrindo = requestAnimationFrame(quadro); else tela.hidden = true;
+  };
+  cancelAnimationFrame(abrindo); tela.hidden = false; tela.style.opacity = 1; abrindo = requestAnimationFrame(quadro);
+}
 function refresh() {
   panic();
   const inputs = [...access.inputs.values()].filter(i => i.state === "connected");
   inputs.forEach(i => i.onmidimessage = message);
   const known = inputs.find(i => detect(i.name || ""));
   if (known) setModel(detect(known.name));
+  if (inputs.length && !ligado) abertura();
+  ligado = inputs.length > 0;
   $("status").textContent = !inputs.length ? "Permissão concedida, mas nenhum teclado foi encontrado. Confira o cabo USB."
     : known ? `${known.name} conectado. Se o modelo estiver errado, troque em "Meu teclado".`
     : `${inputs.map(i => i.name).join(", ")} conectado. Escolha o modelo em "Meu teclado".`;
@@ -862,7 +892,7 @@ $("connect").onclick = async () => {
   if (!navigator.requestMIDIAccess) { $("status").textContent = "Este navegador não tem MIDI. Use Chrome ou Edge no computador."; return; }
   try { access = await navigator.requestMIDIAccess(); }
   catch (e) { $("status").textContent = "Permissão de MIDI negada. Libere nas permissões do site e tente de novo."; return; }
-  access.onstatechange = refresh; refresh();
+  ligado = false; access.onstatechange = refresh; refresh();
 };
 
 
